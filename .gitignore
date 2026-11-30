@@ -213,3 +213,7 @@ __marimo__/
 
 # pycharm
 .idea/
+# benchmarks (generated data, isolated competitor environments, scratch)
+benchmarks/data/
+benchmarks/.tools/
+benchmarks/.probe/

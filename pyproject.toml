@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "jsonl-diff"
-version = "0.3.3"
+version = "0.3.4"
 description = "A lightweight tool for comparing large JSONL/NDJSON datasets without loading them entirely into memory."
 readme = "README.md"
 license = { file = "LICENSE" }
@@ -31,7 +31,7 @@ dependencies = [
     "ijson>=3.6.0",
     "py-jsonl==1.5.4",
     "jmespath>=1.1.0",
-    "msgspec>=0.22.0",
+    "msgspec>=0.23.0",
 ]
 
 [project.scripts]

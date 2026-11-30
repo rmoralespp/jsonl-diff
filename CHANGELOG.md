@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## v0.3.4
+
+* **Changed:** Update msgspec version to `v0.23.0`
+
 ## v0.3.3
 
 * **Changed:** With `format="json"` / `--format json` and field diff, workers stage each record's
