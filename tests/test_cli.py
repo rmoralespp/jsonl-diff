@@ -6,7 +6,7 @@ from decimal import Decimal
 import pytest
 
 import jsonl_diff
-from jsonl_diff import main
+from jsonl_diff import FieldOperation, diff, main
 
 
 class _BrokenOutput:
@@ -691,6 +691,66 @@ class TestDetailsOutput:
             '{"added":1,"path":"/z","removed":0,"replaced":0,"type":"field_summary"}',
             '{"added":1,"deleted":1,"equal":0,"modified":2,"new_duplicates":0,"old_duplicates":0,"type":"summary"}',
         ]
+
+    def test_details_lines_end_with_lf_on_every_platform(self, write_jsonl, tmp_path):
+        # Arrange
+        old = write_jsonl("old.jsonl", [{"id": 1, "a": 1}, {"id": 2}])
+        new = write_jsonl("new.jsonl", [{"id": 1, "a": 2}, {"id": 3}])
+        details = tmp_path / "changes.jsonl"
+
+        # Act
+        main([str(old), str(new), "--key", "id", "--details", str(details), "--field-diff", "--quiet"])
+        content = details.read_bytes()
+
+        # Assert
+        assert b"\r" not in content
+        assert content.endswith(b"}\n")
+
+    def test_details_change_events_match_the_changes_api(self, write_jsonl, tmp_path):
+        # Arrange: escaped pointers, non-ASCII, exact decimals, nested objects, and structured keys.
+        old = write_jsonl("old.jsonl", [
+            '{"id":{"k":"\u00e9"},"n":2,"a/b":1,"t~":{"x":1.50,"y":[1]},"gone":null}',
+            '{"id":{"k":"del"},"v":1}',
+            '{"id":[1,2.0],"v":"\U0001f600"}',
+        ])
+        new = write_jsonl("new.jsonl", [
+            '{"id":[1,2.0],"v":"\\ud83d\\ude00"}',
+            '{"t~":{"x":1.5,"y":[1],"z":{}},"a/b":"1","id":{"k":"\u00e9"},"n":2}',
+            '{"id":{"k":"add"},"v":1}',
+        ])
+        details = tmp_path / "changes.jsonl"
+
+        # Act
+        with diff(old, new, key="id", field_diff=True) as result:
+            expected = [
+                {
+                    "type": "change",
+                    "op": change.operation.value,
+                    "key": list(change.key),
+                    **({} if change.old_line is None else {"old_line": change.old_line}),
+                    **({} if change.new_line is None else {"new_line": change.new_line}),
+                    **({} if change.patch is None else {"patch": [
+                        {
+                            "op": field.op.value,
+                            "path": field.path,
+                            **({} if field.op is FieldOperation.ADD else {"old": field.old}),
+                            **({} if field.op is FieldOperation.REMOVE else {"value": field.value}),
+                        }
+                        for field in change.patch
+                    ]}),
+                }
+                for change in result.changes()
+            ]
+            jsonl_diff._write_details(result, details)
+        reported = [
+            event
+            for event in (json.loads(line, parse_float=Decimal) for line in details.read_text("utf-8").splitlines())
+            if event["type"] == "change"
+        ]
+
+        # Assert
+        assert reported == expected
+        assert [event["op"] for event in reported] == ["added", "deleted", "modified"]
 
     def test_field_summaries_spilled_to_disk_keep_totals_and_path_order(self, write_jsonl, tmp_path, monkeypatch):
         # Arrange: tiny batches force repeated SQLite merges of the same path.

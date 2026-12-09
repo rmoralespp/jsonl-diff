@@ -83,7 +83,9 @@ Verified bodies are stored in a temporary table indexed by side and identity
 at most 2048 bodies or 8 MiB of canonical bytes. A single larger body is
 flushed on its own, so this is not a total RAM limit. `changes()` computes each
 patch lazily, comparing undecoded members as bytes and decoding only changed
-values. `field_summary` totals are merged into a table keyed by path, so
+values. The details report shares that traversal but never decodes: changed
+members, like identities, are already canonical bytes, so change events are
+spliced directly into the output. `field_summary` totals are merged into a table keyed by path, so
 dynamic property names spill to disk instead of growing memory. The totals are
 built once per result, during the details pass or the first
 `DiffResult.field_summary()` call. Without field diff nothing is reread.

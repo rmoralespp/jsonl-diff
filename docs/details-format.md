@@ -13,6 +13,9 @@ jsonl-diff old.jsonl new.jsonl --key id --details changes.jsonl
 relative paths, symlinks, or hard links. Such a target is rejected with exit
 code `3` before any input is read, leaving both inputs untouched.
 
+The file is UTF-8 with one record per line, and every line ends with `\n` (LF)
+on every platform, including Windows.
+
 For an OLD source containing identities `1` and `2`, and a NEW source
 containing changed identity `2` and added identity `3`, the file is:
 

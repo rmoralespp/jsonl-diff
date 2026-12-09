@@ -378,23 +378,22 @@ def _field_keys(old: Dict[str, Any], new: Dict[str, Any]) -> Iterator[str]:
     return iter(old if old_keys == new.keys() else sorted(old_keys | new.keys()))
 
 
-def _field_patch(
+def _field_operations(
     old: bytes,
     new: bytes,
-    decode: Callable[[Any], Any] = _INPUT_DECODER.decode,
     members: Callable[[Any], Dict[str, msgspec.Raw]] = _RAW_MEMBERS_DECODER.decode,
-) -> list:
+) -> Iterator[Tuple[FieldOperation, str, Optional[msgspec.Raw], Optional[msgspec.Raw]]]:
     """
-    Return the RFC 6902 operations turning canonical object `old` into `new`.
+    Yield the RFC 6902 operations turning canonical object `old` into `new`.
 
-    Objects recurse; arrays and scalars are replaced atomically. Every member
-    of a canonical encoding is itself canonical, so members are compared as
-    raw bytes: equality is representation-sensitive like record comparison
-    (`1`, `1.0`, `1.00`, and `true` all differ), and only changed values are
-    decoded. Nested objects are traversed with an explicit stack, depth
-    first, so any depth accepted while indexing is also accepted here.
+    Each operation is `(op, path, old, value)` with `old`/`value` left as the
+    raw canonical member bytes (`None` when absent). Objects recurse; arrays
+    and scalars are replaced atomically. Every member of a canonical encoding
+    is itself canonical, so members are compared as raw bytes: equality is
+    representation-sensitive like record comparison (`1`, `1.0`, `1.00`, and
+    `true` all differ). Nested objects are traversed with an explicit stack,
+    depth first, so any depth accepted while indexing is also accepted here.
     """
-    patch = []
     old_members, new_members = members(old), members(new)
     stack = [("", old_members, new_members, _field_keys(old_members, new_members))]
     while stack:
@@ -405,19 +404,44 @@ def _field_patch(
             if before == after:
                 continue
             if before is None:
-                patch.append(FieldChange(FieldOperation.ADD, _pointer_child(path, key), value=decode(after)))
+                yield FieldOperation.ADD, _pointer_child(path, key), None, after
             elif after is None:
-                patch.append(FieldChange(FieldOperation.REMOVE, _pointer_child(path, key), old=decode(before)))
+                yield FieldOperation.REMOVE, _pointer_child(path, key), before, None
             elif memoryview(before)[0] == _OBJECT_START and memoryview(after)[0] == _OBJECT_START:
                 before, after = members(before), members(after)
                 stack.append((_pointer_child(path, key), before, after, _field_keys(before, after)))
                 break
             else:
-                child = _pointer_child(path, key)
-                patch.append(FieldChange(FieldOperation.REPLACE, child, decode(before), decode(after)))
+                yield FieldOperation.REPLACE, _pointer_child(path, key), before, after
         else:
             stack.pop()
-    return patch
+
+
+def _field_patch(old: bytes, new: bytes, decode: Callable[[Any], Any] = _INPUT_DECODER.decode) -> list:
+    """Return the `FieldChange` operations turning canonical `old` into `new`; only changed values are decoded."""
+    return [
+        FieldChange(op, path, None if before is None else decode(before), None if after is None else decode(after))
+        for op, path, before, after in _field_operations(old, new)
+    ]
+
+
+def _field_patch_json(old: bytes, new: bytes, count: Callable[[FieldOperation, str], None]) -> bytes:
+    """
+    Return the details-report JSON array of `_field_patch(old, new)` without decoding values.
+
+    Changed members are already canonical, so they are spliced verbatim into
+    operations whose members follow the canonical (sorted) key order.
+    """
+    parts = []
+    for op, path, before, after in _field_operations(old, new):
+        count(op, path)
+        if op is FieldOperation.ADD:
+            parts.append(b'{"op":"add","path":%b,"value":%b}' % (_canonical(path), after))
+        elif op is FieldOperation.REMOVE:
+            parts.append(b'{"old":%b,"op":"remove","path":%b}' % (before, _canonical(path)))
+        else:
+            parts.append(b'{"old":%b,"op":"replace","path":%b,"value":%b}' % (before, _canonical(path), after))
+    return b"[" + b",".join(parts) + b"]"
 
 
 def _decimal_schema_type(value: Decimal) -> str:
@@ -706,8 +730,12 @@ def _sqlite_resource(message: str) -> Iterator[None]:
         raise ResourceError(message) from error
 
 
-def _passthrough(line: str) -> str:
+def _passthrough(line: Any) -> Any:
     return line
+
+
+def _discard_field_count(op: FieldOperation, path: str) -> None:
+    pass
 
 
 class _FieldCounter:
@@ -737,14 +765,17 @@ class _FieldCounter:
             connection.execute("DELETE FROM field_counts")
 
     def add(self, patch: Iterable[FieldChange]) -> None:
-        pending = self._pending
         for field_change in patch:
-            counts = pending.get(field_change.path)
-            if counts is None:
-                if len(pending) >= _INSERT_BATCH:
-                    self.flush()
-                counts = pending[field_change.path] = [0, 0, 0]
-            counts[_FIELD_COUNT_COLUMNS[field_change.op]] += 1
+            self.count(field_change.op, field_change.path)
+
+    def count(self, op: FieldOperation, path: str) -> None:
+        pending = self._pending
+        counts = pending.get(path)
+        if counts is None:
+            if len(pending) >= _INSERT_BATCH:
+                self.flush()
+            counts = pending[path] = [0, 0, 0]
+        counts[_FIELD_COUNT_COLUMNS[op]] += 1
 
     def flush(self) -> None:
         if self._pending:
@@ -1085,6 +1116,20 @@ class DiffResult:
 
     def changes(self, operation: Optional[ChangeOperation] = None) -> Iterator[Change]:
         """Iterate changed identities in deterministic order."""
+        for identity, old_line, new_line, bodies in self._change_rows(operation):
+            if old_line is None:
+                change_operation = ChangeOperation.ADDED
+            elif new_line is None:
+                change_operation = ChangeOperation.DELETED
+            else:
+                change_operation = ChangeOperation.MODIFIED
+            patch = None if bodies is None else tuple(_field_patch(*bodies))
+            yield self._change(change_operation, identity, old_line, new_line, patch)
+
+    def _change_rows(
+        self, operation: Optional[ChangeOperation] = None,
+    ) -> Iterator[Tuple[bytes, Optional[int], Optional[int], Optional[Tuple[bytes, bytes]]]]:
+        """Iterate `(identity, old_line, new_line, bodies)`; `bodies` is the canonical OLD/NEW pair for field diff."""
         if self._connection is None:
             raise RuntimeError("the diff result is closed")
         requested = None if operation is None else ChangeOperation(operation)
@@ -1098,22 +1143,50 @@ class DiffResult:
                 self._connection.execute(_FIELD_BODIES_QUERY, (1,)),
             )
         for identity, old_line, new_line in rows:
-            patch = None
-            if old_line is None:
-                change_operation = ChangeOperation.ADDED
-            elif new_line is None:
-                change_operation = ChangeOperation.DELETED
-            else:
-                change_operation = ChangeOperation.MODIFIED
-                if bodies is not None:
-                    patch = self._patch(identity, next(bodies, None))
-            yield self._change(change_operation, identity, old_line, new_line, patch)
+            pair = None
+            if bodies is not None and old_line is not None and new_line is not None:
+                pair = self._bodies(identity, next(bodies, None))
+            yield identity, old_line, new_line, pair
 
     @staticmethod
-    def _patch(identity: bytes, bodies: Any) -> Tuple[FieldChange, ...]:
+    def _bodies(identity: bytes, bodies: Any) -> Tuple[bytes, bytes]:
         if bodies is None or bodies[0][0] != identity or bodies[1][0] != identity:
             raise RuntimeError("field bodies are out of step with modified identities")
-        return tuple(_field_patch(bodies[0][1], bodies[1][1]))
+        return bodies[0][1], bodies[1][1]
+
+    def _change_lines(self) -> Iterator[bytes]:
+        """
+        Iterate the details-report `change` events as canonical JSON bytes.
+
+        Identities and changed values are already canonical, so they are
+        spliced verbatim instead of decoded and re-encoded. Like
+        `_changes_with_field_counts()`, the pass also builds `field_counts` once.
+        """
+        if self._connection is None:
+            raise RuntimeError("the diff result is closed")
+        counter = None
+        count = _discard_field_count
+        if self.config.field_diff and not self._field_counts_ready:
+            counter = self._field_counter = _FieldCounter(self._connection)
+            count = counter.count
+        for identity, old_line, new_line, bodies in self._change_rows():
+            if old_line is None:
+                yield b'{"key":%b,"new_line":%d,"op":"added","type":"change"}' % (identity, new_line)
+            elif new_line is None:
+                yield b'{"key":%b,"old_line":%d,"op":"deleted","type":"change"}' % (identity, old_line)
+            elif bodies is None:
+                yield b'{"key":%b,"new_line":%d,"old_line":%d,"op":"modified","type":"change"}' % (
+                    identity, new_line, old_line,
+                )
+            else:
+                if counter is not None and counter is not self._field_counter:
+                    count = _discard_field_count
+                yield b'{"key":%b,"new_line":%d,"old_line":%d,"op":"modified","patch":%b,"type":"change"}' % (
+                    identity, new_line, old_line, _field_patch_json(*bodies, count),
+                )
+        if counter is not None and counter is self._field_counter:
+            counter.flush()
+            self._field_counts_ready = True
 
     def field_summary(self) -> Iterator[FieldSummary]:
         """Iterate per-path field operation totals across modified records, ordered by path."""
@@ -1931,31 +2004,6 @@ def diff(
     return DiffResult(old, new, config)
 
 
-def _field_change_dict(change: FieldChange) -> Dict[str, Any]:
-    op = FieldOperation(change.op)
-    result = {"op": op.value, "path": change.path}
-    if op is not FieldOperation.ADD:
-        result["old"] = change.old
-    if op is not FieldOperation.REMOVE:
-        result["value"] = change.value
-    return result
-
-
-def _change_dict(change: Change) -> Dict[str, Any]:
-    result = {
-        "type": "change",
-        "op": change.operation.value,
-        "key": list(change.key),
-    }
-    if change.old_line is not None:
-        result["old_line"] = change.old_line
-    if change.new_line is not None:
-        result["new_line"] = change.new_line
-    if change.patch is not None:
-        result["patch"] = [_field_change_dict(field_change) for field_change in change.patch]
-    return result
-
-
 def _duplicate_dict(duplicate: Duplicate) -> Dict[str, Any]:
     return {
         "type": "duplicate",
@@ -2035,28 +2083,28 @@ def _write_details(result: DiffResult, path: Union[str, os.PathLike]):
             metadata["schema_ignore"] = list(result.config.schema_ignore)
         if result.config.field_diff:
             metadata["field_diff"] = True
-        yield metadata
+        yield _canonical(metadata)
 
         if result.config.schema_diff:
             for schema_change in result.schema_changes():
-                yield _schema_change_dict(schema_change)
+                yield _canonical(_schema_change_dict(schema_change))
 
         for duplicate in result.duplicates():
-            yield _duplicate_dict(duplicate)
+            yield _canonical(_duplicate_dict(duplicate))
 
-        # Count fields during the change pass so the details report reads patches once.
-        for change in result._changes_with_field_counts():
-            yield _change_dict(change)
+        # Change events are the bulk of the report: identities and changed values
+        # are already canonical bytes, and fields are counted in the same pass.
+        yield from result._change_lines()
 
         if result.config.field_diff:
             for field in result.field_summary():
-                yield {
+                yield _canonical({
                     "type": "field_summary",
                     "path": field.path,
                     "added": field.added,
                     "removed": field.removed,
                     "replaced": field.replaced,
-                }
+                })
 
         summary = {
             "type": "summary",
@@ -2069,9 +2117,10 @@ def _write_details(result: DiffResult, path: Union[str, os.PathLike]):
         }
         if result.schema_summary is not None:
             summary["schema"] = _schema_summary_dict(result.schema_summary)
-        yield summary
+        yield _canonical(summary)
 
-    jsonl.dump(events(), path, cls=_canonical_text)
+    # Binary mode writes `\n` line endings on every platform; the extension still selects compression.
+    jsonl.dump(events(), path, text_mode=False, cls=_passthrough)
 
 
 def _same_file(first: str, second: str) -> bool:

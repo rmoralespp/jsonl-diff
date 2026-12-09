@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+* **Changed:** The `--details` report writes change events as bytes, splicing the already-canonical
+  identities and changed values instead of decoding and re-encoding them. Report content is
+  unchanged; on 1M records (400k changes) the details phase drops from ~2.3 s to ~1.3 s, and with
+  `--field-diff` from ~5.2 s to ~3.7 s.
+* **Changed:** Details report lines now end with `\n` on every platform; Windows previously wrote `\r\n`.
+
 ## v0.3.4
 
 * **Changed:** Update msgspec version to `v0.23.0`
