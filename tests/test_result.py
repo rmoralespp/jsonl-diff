@@ -255,6 +255,31 @@ class TestDiffResultResourceErrors:
             with diff(io.BytesIO(b'{"id":1}\n'), io.BytesIO(b'{"id":1}\n'), key="id"):
                 pass
 
+    @pytest.mark.parametrize(
+        ("failing_mode", "message"),
+        [("wb", "could not write the temporary input"), ("rb", "could not read the temporary input")],
+    )
+    def test_staged_bodies_io_failure_ko(self, tmp_path, monkeypatch, failing_mode, message):
+        # Arrange: failed workers force the in-process sequential pass that stages bodies.
+        old = tmp_path / "old.json"
+        new = tmp_path / "new.json"
+        old.write_text('[{"id":1,"v":1}]', encoding="utf-8")
+        new.write_text('[{"id":1,"v":2}]', encoding="utf-8")
+
+        def failing_open(path, mode="r", *args, **kwargs):
+            if os.path.basename(path).startswith("bodies") and mode == failing_mode:
+                raise OSError("unavailable")
+            return open(path, mode, *args, **kwargs)
+
+        context = types.SimpleNamespace(Process=lambda target, args, daemon: _FakeWorker(exitcode=1))
+        monkeypatch.setattr(jsonl_diff, "_multiprocessing_context", lambda: context)
+        monkeypatch.setattr(jsonl_diff, "open", failing_open, raising=False)
+
+        # Act / Assert
+        with pytest.raises(ResourceError, match=message):
+            with diff(old, new, key="id", format="json", field_diff=True):
+                pass
+
 
 class _FakeWorker:
     """Worker stand-in that ignores ``terminate()``; an unbounded ``join()`` simulates Ctrl+C."""

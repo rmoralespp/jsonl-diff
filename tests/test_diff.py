@@ -1807,7 +1807,39 @@ class TestFieldDiff:
         # Assert
         assert (before_limit, stream.getvalue()) == (b"", b'{"a":1}\n{"b":2}\n')
 
-    def test_corrupted_staged_body_is_rejected(self, tmp_path, monkeypatch):
+    def test_staged_bodies_flush_without_pending_bodies_writes_nothing(self):
+        # Arrange
+        stream = io.BytesIO()
+        stager = jsonl_diff._BodyStager(stream)
+
+        # Act
+        stager.flush()
+
+        # Assert
+        assert stream.getvalue() == b""
+
+    def test_staged_bodies_write_failure_ko(self):
+        # Arrange
+        class FullDisk(io.BytesIO):
+            def write(self, data):
+                raise OSError("disk full")
+
+        stager = jsonl_diff._BodyStager(FullDisk())
+        stager.add(b'{"a":1}')
+
+        # Act / Assert
+        with pytest.raises(ResourceError, match="could not write the temporary input"):
+            stager.flush()
+
+    @pytest.mark.parametrize(
+        ("staged", "message"),
+        [
+            (b'{"id":1,"v":3}\n', "source changed during comparison in NEW at line 1"),
+            (b"", "source changed during comparison in NEW$"),
+        ],
+        ids=["corrupted", "truncated"],
+    )
+    def test_corrupted_staged_body_is_rejected(self, tmp_path, monkeypatch, staged, message):
         # Arrange
         old = tmp_path / "old.json"
         new = tmp_path / "new.json"
@@ -1817,13 +1849,13 @@ class TestFieldDiff:
 
         def corrupt_then_store(result):
             with open(result._body_paths[1], "wb") as stream:
-                stream.write(b'{"id":1,"v":3}\n')
+                stream.write(staged)
             original(result)
 
         monkeypatch.setattr(DiffResult, "_store_field_bodies", corrupt_then_store)
 
         # Act / Assert
-        with pytest.raises(InputError, match="source changed during comparison in NEW at line 1"):
+        with pytest.raises(InputError, match=message):
             with diff(old, new, key="id", format="json", field_diff=True):
                 pass
 
@@ -2079,6 +2111,70 @@ class TestFieldDiff:
 
         # Assert
         assert during == after == expected
+
+    def test_field_summary_during_a_suspended_details_pass_is_not_double_counted(self, write_jsonl, monkeypatch):
+        # Arrange
+        monkeypatch.setattr(jsonl_diff, "_INSERT_BATCH", 1)
+        old = write_jsonl("old.jsonl", [{"id": 1, "v": 1}, {"id": 2, "a": 1, "b": 1}])
+        new = write_jsonl("new.jsonl", [{"id": 1, "v": 2}, {"id": 2, "a": 2, "b": 2}])
+        expected = [
+            FieldSummary("/a", added=0, removed=0, replaced=1),
+            FieldSummary("/b", added=0, removed=0, replaced=1),
+            FieldSummary("/v", added=0, removed=0, replaced=1),
+        ]
+
+        # Act
+        with diff(old, new, key="id", field_diff=True) as result:
+            uninterrupted = list(result._change_lines())
+        with diff(old, new, key="id", field_diff=True) as result:
+            suspended = result._change_lines()
+            lines = [next(suspended)]
+            during = list(result.field_summary())
+            lines.extend(suspended)
+            after = list(result.field_summary())
+
+        # Assert
+        assert lines == uninterrupted
+        assert during == after == expected
+
+    def test_counting_pass_after_field_counts_are_ready_does_not_recount(self, write_jsonl):
+        # Arrange
+        old = write_jsonl("old.jsonl", [{"id": 1, "v": 1}])
+        new = write_jsonl("new.jsonl", [{"id": 1, "v": 2}])
+
+        # Act
+        with diff(old, new, key="id", field_diff=True) as result:
+            before = list(result.field_summary())
+            changes = list(result._changes_with_field_counts())
+            after = list(result.field_summary())
+
+        # Assert
+        assert len(changes) == 1
+        assert before == after == [FieldSummary("/v", added=0, removed=0, replaced=1)]
+
+    def test_counting_pass_over_every_change_counts_only_patches(self, write_jsonl):
+        # Arrange
+        old = write_jsonl("old.jsonl", [{"id": 1, "v": 1}, {"id": 2, "v": 1}])
+        new = write_jsonl("new.jsonl", [{"id": 1, "v": 2}, {"id": 3, "w": 1}])
+
+        # Act
+        with diff(old, new, key="id", field_diff=True) as result:
+            operations = {change.operation for change in result._changes_with_field_counts()}
+            summary = list(result.field_summary())
+
+        # Assert
+        assert operations == set(ChangeOperation)
+        assert summary == [FieldSummary("/v", added=0, removed=0, replaced=1)]
+
+    def test_details_lines_require_an_open_result(self, write_jsonl):
+        # Arrange
+        source = write_jsonl("data.jsonl", [{"id": 1}])
+        with diff(source, source, key="id", field_diff=True) as result:
+            pass
+
+        # Act / Assert
+        with pytest.raises(RuntimeError, match="the diff result is closed"):
+            list(result._change_lines())
 
     def test_field_summary_is_empty_without_modified_records(self, write_jsonl):
         # Arrange
