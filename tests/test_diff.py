@@ -856,7 +856,7 @@ class TestInputValidation:
         "record,message",
         [
             ({}, "missing identity field"),
-            ({"id": None}, "must be a non-null scalar"),
+            ({"id": None}, "must not be null for a single-field identity"),
         ],
     )
     def test_invalid_identity_component_is_rejected(self, write_jsonl, record, message):
@@ -940,7 +940,7 @@ class TestInputValidation:
         new = write_jsonl("new.jsonl", [{"id": 1, "value": "new"}])
 
         # Act / Assert
-        with pytest.raises(InputError, match="must be a non-null scalar"):
+        with pytest.raises(InputError, match="must not be null for a single-field identity"):
             with diff(old, new, key="id", missing_key="null"):
                 pass
 

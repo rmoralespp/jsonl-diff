@@ -26,6 +26,37 @@ from jmespath import functions
 
 utf8 = "utf-8"
 
+__version__ = "0.3.4"
+
+__all__ = [
+    "Change",
+    "ChangeOperation",
+    "ConfigurationError",
+    "DiffConfig",
+    "DiffResult",
+    "Duplicate",
+    "DuplicateKeyError",
+    "DuplicatePolicy",
+    "FieldChange",
+    "FieldOperation",
+    "FieldSummary",
+    "IdentityKey",
+    "InputError",
+    "JsonIdentityValue",
+    "JsonlDiffError",
+    "MissingKeyPolicy",
+    "ResourceError",
+    "SchemaChange",
+    "SchemaChangeOperation",
+    "SchemaFieldProfile",
+    "SchemaSummary",
+    "SourceLocation",
+    "Summary",
+    "__version__",
+    "diff",
+    "main",
+]
+
 JsonIdentityValue = Union[str, Decimal, bool, int, None, list, dict]
 IdentityKey = Tuple[JsonIdentityValue, ...]
 
@@ -319,12 +350,12 @@ class Change:
 
     @property
     def old_line(self) -> Optional[int]:
-        """Return the OLD physical line, when present."""
+        """Return the OLD line (physical line for JSONL; one-based element ordinal for --format json), when present."""
         return None if self.old is None else self.old.line
 
     @property
     def new_line(self) -> Optional[int]:
-        """Return the NEW physical line, when present."""
+        """Return the NEW line (physical line for JSONL; one-based element ordinal for --format json), when present."""
         return None if self.new is None else self.new.line
 
 
@@ -344,12 +375,12 @@ class Duplicate:
 
     @property
     def selected_line(self) -> int:
-        """Return the physical line selected by the duplicate policy."""
+        """Return the line selected by the duplicate policy (physical line for JSONL; one-based element ordinal for --format json)."""
         return self.selected.line
 
     @property
     def discarded_line(self) -> int:
-        """Return the physical line discarded by the duplicate policy."""
+        """Return the line discarded by the duplicate policy (physical line for JSONL; one-based element ordinal for --format json)."""
         return self.discarded.line
 
 
@@ -562,7 +593,7 @@ def _identity(
             # identity may not be null, since that would collapse every null
             # record into one indistinguishable identity.
             if not composite:
-                raise ValueError("identity field {!r} must be a non-null scalar".format(name))
+                raise ValueError("identity field {!r} must not be null for a single-field identity".format(name))
 
         values.append(value)
     return tuple(values)
@@ -2077,6 +2108,7 @@ def _write_details(result: DiffResult, path: Union[str, os.PathLike]):
             "where": result.config.where,
             "duplicates": result.config.duplicates.value,
             "missing_key": result.config.missing_key.value,
+            "format": result.config.format,
         }
         if result.config.schema_diff:
             metadata["schema_diff"] = True
@@ -2147,6 +2179,12 @@ def _parser() -> argparse.ArgumentParser:
         prog="jsonl-diff",
         description="Compare two JSONL/NDJSON datasets or top-level JSON arrays by record identity.",
         epilog="Exit codes: 0 no differences, 1 differences found, 2 input/resource/output failure, 3 invalid usage.",
+    )
+    parser.add_argument(
+        "--version",
+        action="version",
+        version="%(prog)s {}".format(__version__),
+        help="show the program version and exit",
     )
     parser.add_argument("old", help="OLD source: local path, file:// or HTTP/HTTPS URL, or '-' for stdin")
     parser.add_argument("new", help="NEW source: local path, file:// or HTTP/HTTPS URL, or '-' for stdin")
