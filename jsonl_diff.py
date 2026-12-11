@@ -14,6 +14,7 @@ import warnings
 from dataclasses import dataclass
 from decimal import Decimal, DecimalException, InvalidOperation
 from enum import Enum
+from importlib.metadata import PackageNotFoundError, version as _package_version
 from json.encoder import encode_basestring_ascii
 from operator import itemgetter
 from typing import Any, Callable, Dict, Iterable, Iterator, Optional, Sequence, Tuple, Union
@@ -26,7 +27,10 @@ from jmespath import functions
 
 utf8 = "utf-8"
 
-__version__ = "0.3.4"
+try:
+    __version__ = _package_version("jsonl-diff")
+except PackageNotFoundError:  # pragma: no cover - running from source without install
+    __version__ = "0.3.4"
 
 __all__ = [
     "Change",
