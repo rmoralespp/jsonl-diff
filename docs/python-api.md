@@ -91,17 +91,16 @@ are parsed incrementally with `ijson`, and reported locations are one-based
 element ordinals instead of physical lines. Both formats support the same
 sources.
 
-Using `DiffResult` as a context manager is required. It owns the temporary
+Using `DiffResult` as a context manager is required: it owns the temporary
 resources and removes its private workspace on exit. A result cannot be entered
-more than once. Its summary becomes available after entering and remains
-available after closing; iterating changes requires the context to remain open.
+more than once. Its summary remains available after closing; iterating changes
+requires the context to remain open.
 
-All queries inside one context reuse the same index: `summary`, `changes()`,
+All queries inside one context reuse the same index, so `summary`, `changes()`,
 `schema_changes()`, `field_summary()`, and `duplicates()` can be called any
-number of times, with or without operation filters, without reading the
-sources again.
-Prefer one context over several `diff()` calls on the same inputs, since each
-new context indexes both sources from scratch.
+number of times without reading the sources again. Prefer one context over
+several `diff()` calls, since each new context indexes both sources from
+scratch.
 
 ## Command-line entry point (`main`)
 
@@ -140,11 +139,9 @@ Summary(
 ```
 
 It exposes integer fields `equal`, `added`, `deleted`, `modified`,
-`old_duplicates`, and `new_duplicates`. `different` covers record
-reconciliation differences, `has_duplicates` covers uniqueness findings, and
-`has_schema_changes` covers requested observed-schema differences.
-`has_issues` covers any of the three. The same values and booleans are
-available directly as read-only `DiffResult` properties.
+`old_duplicates`, and `new_duplicates`, plus booleans `different`,
+`has_duplicates`, `has_schema_changes`, and `has_issues`, also available
+directly as read-only `DiffResult` properties.
 
 With `schema_diff=True`, `Summary.schema` and `result.schema_summary` contain
 an immutable `SchemaSummary` with `fields_added`, `fields_removed`,
@@ -182,13 +179,10 @@ with diff("old.jsonl", "new.jsonl", key="id", field_diff=True) as result:
             print(change.key, field.op, field.path, field.old, field.value)
 ```
 
-`result.field_summary()` lazily yields immutable `FieldSummary` values that
-aggregate those operations across all modified records, one per RFC 6901
-`path`, with integer `added`, `removed`, and `replaced` counts. Items are
-ordered by path, matching the `field_summary` records of the details report.
-Totals are computed on first use and stored in the temporary index, so repeated
-calls do not recompute patches and memory stays bounded for any number of
-distinct paths:
+`result.field_summary()` lazily yields immutable `FieldSummary` values, one
+per RFC 6901 `path`, with integer `added`, `removed`, and `replaced` counts,
+ordered by path like the details report. Totals are computed on first use and
+stored in the temporary index, so repeated calls do not recompute patches:
 
 ```python
 with diff("old.jsonl", "new.jsonl", key="id", field_diff=True) as result:
@@ -209,10 +203,9 @@ with diff("old.jsonl", "new.jsonl", key="id") as result:
 ```
 
 With `duplicates="first"` or `"last"`, `result.duplicates()` lazily yields one
-immutable `Duplicate` per discarded occurrence. Each item exposes `key`,
-`source`, `selected` and `discarded` locations, `selected_line` and
-`discarded_line` conveniences, and `content_equal`. The equality flag compares
-canonical content after ignored fields are removed:
+immutable `Duplicate` per discarded occurrence, exposing `key`, `source`,
+`selected`/`discarded` locations and lines, and `content_equal` (canonical
+content equality after ignored fields are removed):
 
 ```python
 with diff("old.jsonl", "new.jsonl", key="id", duplicates="first") as result:
@@ -230,11 +223,11 @@ Duplicate iteration, like change iteration, requires the context to remain
 open. Summary duplicate counts remain available after closing.
 
 `result.schema_changes()` lazily yields immutable `SchemaChange` values ordered
-by RFC 6901 path; for the same path, in the fixed order `types_changed`,
-`nullability_changed`, `requiredness_changed`. Each change has a `SchemaChangeOperation`,
-`path`, and optional OLD/NEW `SchemaFieldProfile`. Profiles expose
-`parent_objects`, `present`, `missing`, `nulls`, `types`, `type_counts`,
-`nullable`, and `required`. Pass an operation to filter the iterator:
+by RFC 6901 path (for the same path: `types_changed`, `nullability_changed`,
+`requiredness_changed`), each with a `SchemaChangeOperation`, `path`, and
+optional OLD/NEW `SchemaFieldProfile` (`parent_objects`, `present`, `missing`,
+`nulls`, `types`, `type_counts`, `nullable`, `required`). Pass an operation to
+filter the iterator:
 
 ```python
 from jsonl_diff import SchemaChangeOperation

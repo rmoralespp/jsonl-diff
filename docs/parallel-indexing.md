@@ -16,9 +16,8 @@ The OLD and NEW inputs are independent until comparison starts, so
 3. The parent waits for both workers before opening its own SQLite connection,
    so no live connection is inherited across a process boundary.
 4. Successful worker databases are attached and copied into the final
-   `index.sqlite3` database.
-5. The worker databases are detached and removed before summary calculation
-   and result iteration begin.
+   `index.sqlite3` database, then detached and removed before summary
+   calculation and result iteration begin.
 
 The merge uses `ATTACH DATABASE` and `INSERT INTO ... SELECT ...`. Records are
 already keyed by side and identity, so SQLite performs the copy without
@@ -41,9 +40,9 @@ starting the workers.
 
 This staging keeps stream support consistent across multiprocessing start
 methods and gives the error-recovery pass and the JSONL field-diff reread a
-complete source to reread. It also
-means stream inputs require temporary space for both their encoded content and
-their SQLite indexes. These files are removed with the workspace.
+complete source to reread. Stream inputs therefore require temporary space for
+both their encoded content and their SQLite indexes. These files are removed
+with the workspace.
 
 ## Worker failures
 

@@ -47,15 +47,7 @@ pip install jsonl-diff
 
 Requires **Python 3.10+**.
 
-### Linux
-
-```bash
-python3 -m pip install jsonl-diff
-# or, if you use uv:
-uv tool install jsonl-diff
-```
-
-### macOS
+### Linux and macOS
 
 ```bash
 python3 -m pip install jsonl-diff
@@ -315,6 +307,18 @@ jsonl-diff old.json new.json --key id --format json
 |  `2` | Input, resource, output, or runtime failure                      |
 |  `3` | Invalid configuration or CLI usage (e.g. `--details` is OLD/NEW) |
 
+## Troubleshooting
+
+| Error | Meaning | Action |
+|---|---|---|
+| `duplicate key … on lines …` | Same identity twice in one source with `--duplicates error` (default) | Fix the input, or keep one occurrence with `--duplicates first` / `last` |
+| `source changed during comparison` | A JSONL source changed during the `--field-diff` reread (only JSONL sources with `--field-diff` are re-verified) | Do not modify inputs while comparing; snapshot live feeds first |
+| `invalid input (<ExceptionType>)` | Malformed JSON, non-object record, blank line, `NaN`/infinities, or failed fetch | Inspect the reported line or URL and fix the record or fetch |
+| `could not …` (e.g. `could not start indexing workers`, `could not build the temporary index`) | `ResourceError`, exit code `2` | Check memory, free disk space, and `TMPDIR` permissions; re-run |
+| `could not close temporary database` / `could not remove temporary files` warnings | Cleanup warning, not an error; the result is still valid | Remove leftover `tmp*` files manually if any remain |
+
+Tolerated duplicates still exit with code `1`. A worker failure never produces a partial result: the parent re-indexes sequentially and reproduces the same error (OLD before NEW).
+
 ## Python API
 
 ```python
@@ -358,8 +362,7 @@ Changes, duplicates, schema changes, and field summaries are then iterated
 lazily instead of being materialized in memory.
 
 Applications must protect the entry point because indexing uses worker
-processes. See [Parallel indexing](docs/parallel-indexing.md#application-entry-points)
-for the multiprocessing requirements.
+processes ([Parallel indexing](docs/parallel-indexing.md#application-entry-points)).
 
 The result models (`Summary`, `Change`, `Duplicate`, `SchemaChange`,
 `FieldSummary`, …) and the exception hierarchy rooted at `JsonlDiffError`
@@ -414,8 +417,8 @@ for the full account.
 > `py-jsonl`'s `load()` / `open_stream()`, which handle compression (`.gz`,
 > `.bz2`, `.xz`, `.zst` on Python 3.14+) but not archives — archives require
 > `load_archive()`, which `jsonl-diff` does not use. Passing a `.zip` file
-> fails during indexing with `InputError` ("invalid input (...)"). To compare
-> the contents of an archive, extract the `.jsonl`/`.json` member first.
+> fails during indexing with `InputError` ("invalid input (...)"). Extract the
+> `.jsonl`/`.json` member first.
 
 ## Scope
 
@@ -440,8 +443,6 @@ editor. It intentionally does not provide:
 | [Parallel indexing](docs/parallel-indexing.md) | Workers, recovery, and application entry points |
 | [Details format](docs/details-format.md) | JSONL report contract |
 | [Python API](docs/python-api.md) | Signature, models, iterators, and errors |
-| [Troubleshooting](docs/troubleshooting.md) | Errors, exit codes, and recommended actions |
-| [Limits](docs/limits.md) | Empty inputs, disk use, and size boundaries |
 
 ## Development
 

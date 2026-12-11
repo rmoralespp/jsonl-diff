@@ -52,12 +52,9 @@ Observations are accumulated in memory and flushed to SQLite every 1024
 physical lines, so profiling does not write once per field per record. Memory
 scales with the distinct paths in the current batch; disk usage scales with
 distinct observed paths rather than the number of records. Datasets with
-dynamic property names can still create large profiles.
-
-Schema profiling happens during the original input pass and does not retain
-complete records or reread a source. It therefore works with stdin, remote,
-and compressed sources. Nested objects are traversed iteratively. Arrays are
-profiled as terminal `array` values; their elements are not inferred.
+dynamic property names can still create large profiles. Profiling happens
+during the original input pass, so it works with stdin, remote, and compressed
+sources without rereading.
 
 ## Field-diff reread
 
@@ -79,24 +76,33 @@ JSON source that changes after indexing is not detected; temporary disk use
 peaks at roughly the normalized size of both inputs on top of the index.
 
 Verified bodies are stored in a temporary table indexed by side and identity
-(about twice the canonical size of the modified records), flushed in batches of
-at most 2048 bodies or 8 MiB of canonical bytes. A single larger body is
-flushed on its own, so this is not a total RAM limit. `changes()` computes each
-patch lazily, comparing undecoded members as bytes and decoding only changed
-values. The details report shares that traversal but never decodes: changed
-members, like identities, are already canonical bytes, so change events are
-spliced directly into the output. `field_summary` totals are merged into a table keyed by path, so
-dynamic property names spill to disk instead of growing memory. The totals are
-built once per result, during the details pass or the first
+(roughly the combined canonical size of the OLD and NEW bodies of modified
+records, plus the `(side, identity)` index), flushed in batches of at most
+2048 bodies or 8 MiB of canonical bytes. A single larger body is flushed on
+its own, so this is not a total RAM limit. `changes()` computes each patch
+lazily, comparing undecoded members as bytes and decoding only changed values.
+The details report shares that traversal but never decodes: changed members,
+like identities, are already canonical bytes, so change events are spliced
+directly into the output. `field_summary` totals are merged into a table keyed
+by path, so dynamic property names spill to disk instead of growing memory.
+The totals are built once per result, during the details pass or the first
 `DiffResult.field_summary()` call. Without field diff nothing is reread.
 
 ## Cleanup
 
-Worker databases are removed immediately after a successful merge or failed
-parallel attempt. The complete private workspace, including staged stream
-inputs and the final index, is removed on context-manager exit, explicit
-`close()`, or a handled failure during construction. Cleanup failures are
-emitted as warnings rather than replacing the primary error.
+Worker databases are removed after a successful merge or a failed parallel
+attempt. The whole private workspace, including staged stream inputs and the
+final index, is removed on context-manager exit, explicit `close()`, or a
+handled failure during construction. Cleanup failures are emitted as warnings
+rather than replacing the primary error.
+
+## Limits
+
+There is no explicit limit on record, identity, or input size; the practical
+limits are disk space and the SQLite index. Identities are stored as canonical
+bytes, so a very large identity grows the index proportionally. Disk use is
+roughly the index plus staged inputs plus field-diff bodies (see above); a
+single record must still fit in memory while it is parsed and canonicalized.
 
 ## Sources and compression
 
@@ -116,11 +122,11 @@ Archive formats (`.zip`, `.tar`, `.tar.gz`, …) are **not** supported as source
 `jsonl.load_archive()`, which `jsonl-diff` does not call. A `.zip` source is
 therefore treated as uncompressed input and fails on the first line with
 `InputError` ("invalid input (...)"). Compression detection itself is by file
-extension with a magic-number fallback for local paths, and by magic bytes
+extension, with a magic-number fallback for local paths, and by magic bytes
 for URLs and binary file-like objects (see the `py-jsonl` documentation); a
-`.gz` file renamed to `.jsonl` is still detected from its magic bytes, while
-a URL needs no filename extension. To compare the contents of an archive,
-extract the `.jsonl`/`.json` member first.
+`.gz` file renamed to `.jsonl` is still detected, and a URL needs no filename
+extension. Extract the `.jsonl`/`.json` member first to compare archive
+contents.
 Compression and HTTP transfer do not affect the reported line numbers: they
 are decoded physical lines for JSONL and one-based array-element ordinals for
 `--format json`.

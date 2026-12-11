@@ -29,22 +29,19 @@ containing changed identity `2` and added identity `3`, the file is:
 
 ## Record types
 
-- **`meta`**: always first. `key` contains normalized identity-field names;
-  `ignore` contains the configured ignore pointers; `where` contains the
-  configured JMESPath expression, or `null` when `--where` was not used;
-  `duplicates` records the duplicate policy once for the whole report;
-  `missing_key` records how absent identity fields are handled; `format`
-  records the input format, `"jsonl"` or `"json"`. With `--schema-diff`, the record also contains `schema_diff: true` and the
-  normalized `schema_ignore` pointers. With `--field-diff`, it contains
-  `field_diff: true`.
+- **`meta`**: always first. `key` holds the normalized identity-field names;
+  `ignore` the configured ignore pointers; `where` the JMESPath expression,
+  or `null` when `--where` was not used; `duplicates` the duplicate policy;
+  `missing_key` how absent identity fields are handled; `format` the input
+  format, `"jsonl"` or `"json"`. With `--schema-diff` it also contains
+  `schema_diff: true` and the normalized `schema_ignore` pointers; with
+  `--field-diff`, `field_diff: true`.
 - **`schema_change`**: emitted only with `--schema-diff`, ordered by RFC 6901
-  path; for the same path, in the fixed order `types_changed`,
-  `nullability_changed`, `requiredness_changed`, before duplicate and record
-  changes. `op` is
+  path (for the same path, `types_changed`, `nullability_changed`,
+  `requiredness_changed`), before duplicate and record changes. `op` is
   `field_added`, `field_removed`, `types_changed`, `nullability_changed`, or
-  `requiredness_changed`. Available `old` and `new` profiles contain
-  `parent_objects`, `present`, `missing`, `nulls`, and non-null `types`
-  frequencies.
+  `requiredness_changed`. `old` and `new` profiles contain `parent_objects`,
+  `present`, `missing`, `nulls`, and non-null `types` frequencies.
 - **`duplicate`**: one per occurrence discarded by `first` or `last`, ordered
   by source, identity, and discarded line. `source` is `OLD` or `NEW`;
   `selected_line` is the occurrence retained by the policy and
@@ -119,11 +116,10 @@ only once: their canonical records are staged while indexing.
 
 ## Querying a report
 
-Every invocation indexes both inputs, and indexing dominates the cost of a
-comparison. A details file already contains the summary, schema changes
-(with `--schema-diff`), duplicates, record changes, and field patches (with
-`--field-diff`), so one run can replace several. The report is plain JSONL, so
-any line-oriented tool can query it without re-indexing, for example with `jq`:
+Indexing dominates the cost of a comparison, and a details file already
+contains the summary, schema changes, duplicates, record changes, and field
+patches, so one run can replace several. The report is plain JSONL; query it
+with any line-oriented tool, for example `jq`:
 
 ```bash
 jsonl-diff old.jsonl new.jsonl --key id --schema-diff --details report.jsonl --field-diff --quiet
