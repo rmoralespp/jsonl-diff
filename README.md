@@ -245,7 +245,7 @@ jsonl-diff old.jsonl new.jsonl \
 Using the files from the quick start, `changes.jsonl` contains:
 
 ```jsonl
-{"duplicates":"error","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
+{"duplicates":"error","format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
 {"key":[2],"new_line":1,"old_line":2,"op":"modified","type":"change"}
 {"key":[3],"new_line":3,"op":"added","type":"change"}
 {"added":1,"deleted":0,"equal":1,"modified":1,"new_duplicates":0,"old_duplicates":0,"type":"summary"}

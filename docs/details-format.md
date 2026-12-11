@@ -20,7 +20,7 @@ For an OLD source containing identities `1` and `2`, and a NEW source
 containing changed identity `2` and added identity `3`, the file is:
 
 ```jsonl
-{"duplicates":"error","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
+{"duplicates":"error","format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
 {"key":[1],"old_line":1,"op":"deleted","type":"change"}
 {"key":[2],"new_line":1,"old_line":2,"op":"modified","type":"change"}
 {"key":[3],"new_line":2,"op":"added","type":"change"}
@@ -33,8 +33,8 @@ containing changed identity `2` and added identity `3`, the file is:
   `ignore` contains the configured ignore pointers; `where` contains the
   configured JMESPath expression, or `null` when `--where` was not used;
   `duplicates` records the duplicate policy once for the whole report;
-  `missing_key` records how absent identity fields are handled. With
-  `--schema-diff`, the record also contains `schema_diff: true` and the
+  `missing_key` records how absent identity fields are handled; `format`
+  records the input format, `"jsonl"` or `"json"`. With `--schema-diff`, the record also contains `schema_diff: true` and the
   normalized `schema_ignore` pointers. With `--field-diff`, it contains
   `field_diff: true`.
 - **`schema_change`**: emitted only with `--schema-diff`, ordered by RFC 6901
@@ -72,7 +72,7 @@ containing changed identity `2` and added identity `3`, the file is:
 Duplicate events follow `meta` and precede `change` events:
 
 ```jsonl
-{"duplicates":"first","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
+{"duplicates":"first","format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
 {"content_equal":true,"discarded_line":2,"key":[1],"selected_line":1,"source":"OLD","type":"duplicate"}
 {"content_equal":false,"discarded_line":3,"key":[1],"selected_line":1,"source":"OLD","type":"duplicate"}
 {"added":0,"deleted":0,"equal":1,"modified":0,"new_duplicates":0,"old_duplicates":2,"type":"summary"}
@@ -81,7 +81,7 @@ Duplicate events follow `meta` and precede `change` events:
 Schema events precede duplicate and record changes:
 
 ```jsonl
-{"duplicates":"error","ignore":[],"key":["id"],"missing_key":"error","schema_diff":true,"schema_ignore":[],"type":"meta","where":null}
+{"duplicates":"error","format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","schema_diff":true,"schema_ignore":[],"type":"meta","where":null}
 {"new":{"missing":0,"nulls":0,"parent_objects":2,"present":2,"types":{"string":2}},"old":{"missing":0,"nulls":0,"parent_objects":2,"present":2,"types":{"integer":2}},"op":"types_changed","path":"/age","type":"schema_change"}
 {"new":{"missing":0,"nulls":0,"parent_objects":2,"present":2,"types":{"string":2}},"op":"field_added","path":"/country","type":"schema_change"}
 {"added":0,"deleted":0,"equal":0,"modified":2,"new_duplicates":0,"old_duplicates":0,"schema":{"fields_added":1,"fields_removed":0,"nullability_changed":0,"requiredness_changed":0,"types_changed":1},"type":"summary"}
@@ -97,7 +97,7 @@ jsonl-diff old.jsonl new.jsonl --key id --details changes.jsonl --field-diff
 ```
 
 ```jsonl
-{"duplicates":"error","field_diff":true,"ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
+{"duplicates":"error","field_diff":true,"format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
 {"key":[1],"new_line":1,"old_line":1,"op":"modified","patch":[{"old":30,"op":"replace","path":"/age","value":31},{"old":"x","op":"remove","path":"/legacy"},{"op":"add","path":"/tags","value":["a"]}],"type":"change"}
 {"added":0,"path":"/age","removed":0,"replaced":1,"type":"field_summary"}
 {"added":0,"path":"/legacy","removed":1,"replaced":0,"type":"field_summary"}
@@ -148,9 +148,8 @@ Options that change which records are compared, how they are compared, or
 what the report contains (`--key`, `--ignore`, `--where`, `--duplicates`,
 `--missing-key`, `--schema-diff`, `--schema-ignore`, `--field-diff`,
 `--format`) require a new run. The `meta` record contains the comparison
-options, with `schema_diff` and `field_diff` included only when enabled. It
-does not record `--format` or presentation/output options such as `--quiet`
-and the `--details` path.
+options, with `schema_diff` and `field_diff` included only when enabled. It records `--format` (`"jsonl"` or `"json"`); it does not record
+presentation/output options such as `--quiet` and the `--details` path.
 
 ## Notes
 
