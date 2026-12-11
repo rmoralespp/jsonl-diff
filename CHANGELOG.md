@@ -20,9 +20,7 @@
   `ResourceError`, duplicate-key and exit-code failures and what to do about them ([Docs] G3).
 * **Added:** "Limits" guidance: empty inputs, `--where` matching nothing, disk use, and the absence
   of record-size and memory limits ([Docs] G5).
-* **Added:** Migration guide (`docs/migration.md`) collecting the breaking changes from v0.1.x/0.2.x
-  ([Docs] G12).
-* **Added:** Documentation index (`docs/index.md`) listing every guide ([Docs] M2).
+* **Docs:** The README Documentation table now lists every guide ([Docs] M2).
 * **Fixed:** A `null` single-field identity now reports `identity field ... must not be null for a
   single-field identity` instead of the misleading `must be a non-null scalar`; objects and arrays
   remain valid identities ([Docs] E1).
@@ -31,8 +29,7 @@
 * **Docs:** Replace "physical line" with "line (physical line for JSONL; one-based element ordinal
   for `--format json`)" wherever input positions are described, including `DuplicateKeyError.lines`
   and `Change.old_line`/`new_line` ([Docs] E3).
-* **Docs:** Remove unreproducible performance figures; see `docs/benchmarks.md` for the measurement
-  methodology that future figures must follow ([Docs] E4).
+* **Docs:** Remove unreproducible performance figures ([Docs] E4).
 * **Docs:** Align the README development commands with CI (`uv sync --locked ...`,
   `uv run pytest tests/ --cov=jsonl_diff --cov-report=xml:coverage.xml`) ([Docs] E5).
 * **Docs:** Entering the context indexes and validates both sources as read during indexing; only

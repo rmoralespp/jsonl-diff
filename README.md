@@ -430,8 +430,6 @@ editor. It intentionally does not provide:
 
 ## Documentation
 
-See the [documentation index](docs/index.md) for the full list of guides.
-
 | Guide | Covers |
 |---|---|
 | [Comparison](docs/comparison-semantics.md) | Identity, duplicates, filtering, and comparison rules |
@@ -442,8 +440,6 @@ See the [documentation index](docs/index.md) for the full list of guides.
 | [Security](docs/security.md) | Untrusted inputs, downloads, and decompression |
 | [Troubleshooting](docs/troubleshooting.md) | Errors, exit codes, and recommended actions |
 | [Limits](docs/limits.md) | Empty inputs, disk use, and size boundaries |
-| [Migration](docs/migration.md) | Breaking changes by version and how to adapt |
-| [Benchmarks](docs/benchmarks.md) | How performance is measured (methodology, no figures) |
 
 ## Development
 
