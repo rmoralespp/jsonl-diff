@@ -16,11 +16,12 @@ filters records, compares content, and orders output. See the main
 - Duplicate object property names within a record follow JSON's last-wins
   semantics: the last occurrence of a repeated name is kept.
 - Top-level arrays, strings, numbers, booleans, and `null` are rejected.
-- Input errors identify `OLD` or `NEW` and include the physical line when available.
+- Input errors identify `OLD` or `NEW` and include the line (physical line
+  for JSONL; one-based element ordinal for `--format json`) when available.
 - Integer literals longer than CPython's `int_max_str_digits` limit (4300
-  digits by default) are rejected by the `msgspec` decoder.
-- Decimal conversion failures, including exponents outside the representable
-  range, are input errors. Large representable exponents remain supported.
+  digits by default) are rejected by the `msgspec` decoder, as are decimal
+  conversion failures, including exponents outside the representable range.
+  Large representable exponents remain supported.
 
 No normal summary or details output begins until both inputs pass complete
 input and duplicate validation.
@@ -57,11 +58,13 @@ identify the same record.
 
 Every normalized identity must be unique within OLD and within NEW by default.
 The first duplicate aborts the comparison; `DuplicateKeyError` reports the
-first occurrence and repeated physical line. Set `duplicates="first"` to keep
+first occurrence and the repeated line (physical line for JSONL; one-based
+element ordinal for `--format json`). Set `duplicates="first"` to keep
 the first occurrence or `duplicates="last"` to keep the last occurrence and
-its physical line. These tolerant policies depend on physical input order.
+its line (physical line for JSONL; one-based element ordinal for
+`--format json`). These tolerant policies depend on physical input order.
 
-Tolerated duplicates remain data-quality findings. They do not abort indexing,
+Tolerated duplicates remain data-quality findings: they do not abort indexing,
 but each discarded occurrence is counted separately for OLD and NEW, exposed
 through `DiffResult.duplicates()`, and causes CLI exit code `1`. Counts use
 additional-occurrence semantics: if one identity occurs three times, one
@@ -96,10 +99,10 @@ duplicate counts.
 Truthiness follows JMESPath: only `false`, `null`, `""`, `[]`, and `{}` are
 false. Numbers, including `0` and `0.0`, are true.
 
-`--key`, `--where`, and `--ignore` have distinct, non-overlapping
-responsibilities: `--key` defines identity, `--where` defines which records
-participate at all, and `--ignore` defines which fields are excluded from
-content comparison once a record has been selected.
+`--key`, `--where`, and `--ignore` have distinct responsibilities: `--key`
+defines identity, `--where` defines which records participate, and `--ignore`
+defines which fields are excluded from content comparison once a record has
+been selected.
 
 The expression is parsed and validated once, before either input is read; an
 invalid expression is a `ConfigurationError` (CLI exit code `3`). `--where` is
@@ -117,11 +120,18 @@ literals, are parsed as `Decimal`, like input values. Numeric functions accept
 these values as numbers: `` amount == `0.1` `` matches an input value of `0.1`,
 and `to_number()` does not truncate decimal values. Numeric comparisons use
 numeric value, not the representation-sensitive rules used for record identity
-and content. Arithmetic on decimals follows Python's `decimal` context.
-`to_string()` serializes decimals as JSON numbers, including inside arrays and
-objects, rather than turning them into quoted strings. Object member order and
-standard ASCII escaping are preserved; an argument that is already a string is
-returned unchanged.
+and content. Decimal arithmetic uses the default `decimal` context (28-digit
+precision). `to_string()` serializes decimals as JSON numbers, including inside
+arrays and objects, rather than turning them into quoted strings; it preserves
+input member order, escapes non-ASCII as `\uXXXX`, leaves ASCII unchanged, and
+returns an argument that is already a string unchanged.
+
+## Empty inputs
+
+There is no minimum-record check: two empty inputs compare successfully, every
+count `0`, exit code `0`. An empty OLD against a non-empty NEW reports every
+NEW record as `added` (and vice versa for `deleted`). A `--where` filter
+matching nothing yields the same all-zero summary.
 
 ## Observed schema diff
 
@@ -133,13 +143,9 @@ describes the records read during that comparison.
 
 Profiles use RFC 6901 JSON Pointer paths and traverse nested objects. Arrays
 are terminal values; array elements and positional paths are not profiled.
-For every field, the profile records:
-
-- how many parent objects were observed;
-- how often the field was present or missing;
-- how often it was explicitly `null`;
-- frequencies for the non-null types `boolean`, `integer`, `number`, `string`,
-  `object`, and `array`.
+For every field, the profile records parent-object occurrences and how often
+the field was present, missing, or explicitly `null`, plus frequencies for the
+non-null types `boolean`, `integer`, `number`, `string`, `object`, and `array`.
 
 A field is observed as required when it is present in every occurrence of its
 parent object. Nested requiredness is therefore relative to parent-object

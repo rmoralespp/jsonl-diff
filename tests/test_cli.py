@@ -674,7 +674,7 @@ class TestDetailsOutput:
         assert exit_code == 1
         assert not capsys.readouterr().out
         assert lines == [
-            '{"duplicates":"error","field_diff":true,"ignore":[],"key":["id"],"missing_key":"error",'
+            '{"duplicates":"error","field_diff":true,"format":"jsonl","ignore":[],"key":["id"],"missing_key":"error",'
             '"type":"meta","where":null}',
             '{"key":[1],"new_line":2,"old_line":1,"op":"modified","patch":['
             '{"old":1,"op":"replace","path":"/a","value":2},'
@@ -825,6 +825,7 @@ class TestDetailsOutput:
             "where": None,
             "duplicates": "error",
             "missing_key": "error",
+            "format": "jsonl",
         }, {
             "type": "summary",
             "equal": 1,

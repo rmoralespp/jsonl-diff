@@ -47,6 +47,38 @@ pip install jsonl-diff
 
 Requires **Python 3.10+**.
 
+### Linux and macOS
+
+```bash
+python3 -m pip install jsonl-diff
+# or, if you use uv:
+uv tool install jsonl-diff
+```
+
+### Windows
+
+```cmd
+py -m pip install jsonl-diff
+```
+
+Use the `py` launcher (or `python -m pip`) rather than a bare `pip`, so the
+install targets the Python you intend. If `jsonl-diff` is reported as "not
+recognized" after installing, the Python `Scripts` directory is not on your
+`PATH`; re-run the Python installer with "Add python.exe to PATH" checked, or
+add the `Scripts` directory to `PATH` manually.
+
+> **Note:** these are installation instructions per operating system, not a
+> statement of CI coverage: the project's CI runs on `ubuntu-latest` only (see
+> `.github/workflows/ci.yml`).
+
+### Windows and macOS: protect your entry point
+
+On Windows and macOS the default multiprocessing start method is `spawn`, so
+application code that starts a comparison must live behind the
+`if __name__ == "__main__":` guard; otherwise each worker process can rerun
+your module-level code. The installed `jsonl-diff` command already uses a safe
+guard. See [Parallel indexing](docs/parallel-indexing.md#application-entry-points).
+
 ## Quick start
 
 Given `old.jsonl`:
@@ -85,7 +117,7 @@ Property order and record order do not affect the result.
 ## CLI
 
 ```text
-jsonl-diff [-h] --key KEY [--ignore IGNORE] [--where WHERE]
+jsonl-diff [-h] [--version] --key KEY [--ignore IGNORE] [--where WHERE]
            [--duplicates {error,first,last}] [--missing-key {error,null}]
            [--details FILE] [--field-diff] [--schema-diff]
            [--schema-ignore POINTER] [--quiet] [--format {jsonl,json}]
@@ -95,6 +127,7 @@ jsonl-diff [-h] --key KEY [--ignore IGNORE] [--where WHERE]
 | Option                    | Purpose                                                               |
 |---------------------------|-----------------------------------------------------------------------|
 | `old`, `new`              | Local path, `file://` or HTTP/HTTPS URL, or `-` for stdin (not both)  |
+| `--version`               | Show the program version (`jsonl-diff <version>`) and exit            |
 | `--key KEY`               | Top-level identity field; repeat or comma-separate for composite keys |
 | `--ignore POINTER`        | RFC 6901 field pointer excluded from content comparison               |
 | `--where EXPRESSION`      | JMESPath filter evaluated against each record                         |
@@ -149,6 +182,50 @@ jsonl-diff old.jsonl new.jsonl \
   --schema-ignore /metadata
 ```
 
+With `--schema-diff`, the summary gains an `Observed schema:` section. Given
+`old.jsonl`:
+
+```jsonl
+{"id":1,"name":"Ada","age":36,"nickname":"ada"}
+{"id":2,"name":"Grace","age":null,"nickname":"grace"}
+```
+
+and `new.jsonl`:
+
+```jsonl
+{"id":1,"name":"Ada","age":"36","email":"ada@example.org"}
+{"id":2,"name":"Grace","age":85}
+{"id":3,"name":"Linus","email":"linus@example.org"}
+```
+
+```bash
+jsonl-diff old.jsonl new.jsonl --key id --schema-diff
+```
+
+```text
+Records:
+  equal:     0
+  added:     1
+  deleted:   0
+  modified:  2
+  OLD duplicates:  0
+  NEW duplicates:  0
+
+Observed schema:
+  fields added:          1
+  fields removed:        1
+  type changes:          1
+  nullability changes:   1
+  requiredness changes:  1
+```
+
+Here `/email` is added and `/nickname` is removed; `/age` changes type
+(`integer` in OLD vs `integer`/`string` in NEW), nullability (a `null` was
+observed in OLD only), and requiredness (present in every OLD record but not
+in every NEW record). See
+[Comparison semantics](docs/comparison-semantics.md#observed-schema-diff) for
+how each dimension is inferred.
+
 **Write a machine-readable change log**
 
 ```bash
@@ -161,7 +238,7 @@ jsonl-diff old.jsonl new.jsonl \
 Using the files from the quick start, `changes.jsonl` contains:
 
 ```jsonl
-{"duplicates":"error","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
+{"duplicates":"error","format":"jsonl","ignore":[],"key":["id"],"missing_key":"error","type":"meta","where":null}
 {"key":[2],"new_line":1,"old_line":2,"op":"modified","type":"change"}
 {"key":[3],"new_line":3,"op":"added","type":"change"}
 {"added":1,"deleted":0,"equal":1,"modified":1,"new_duplicates":0,"old_duplicates":0,"type":"summary"}
@@ -222,12 +299,26 @@ jsonl-diff old.json new.json --key id --format json
 
 ### Exit codes
 
+> Exit codes are documented only here (the canonical location).
+
 | Code | Meaning                                                          |
 |-----:|------------------------------------------------------------------|
 |  `0` | No record, duplicate, or requested schema differences            |
 |  `1` | Record differences, tolerated duplicates, or schema changes      |
 |  `2` | Input, resource, output, or runtime failure                      |
 |  `3` | Invalid configuration or CLI usage (e.g. `--details` is OLD/NEW) |
+
+## Troubleshooting
+
+| Error | Meaning | Action |
+|---|---|---|
+| `duplicate key … on lines …` | Same identity twice in one source with `--duplicates error` (default) | Fix the input, or keep one occurrence with `--duplicates first` / `last` |
+| `source changed during comparison` | A JSONL source changed during the `--field-diff` reread (only JSONL sources with `--field-diff` are re-verified) | Do not modify inputs while comparing; snapshot live feeds first |
+| `invalid input (<ExceptionType>)` | Malformed JSON, non-object record, blank line, `NaN`/infinities, or failed fetch | Inspect the reported line or URL and fix the record or fetch |
+| `could not …` (e.g. `could not start indexing workers`, `could not build the temporary index`) | `ResourceError`, exit code `2` | Check memory, free disk space, and `TMPDIR` permissions; re-run |
+| `could not close temporary database` / `could not remove temporary files` warnings | Cleanup warning, not an error; the result is still valid | Remove leftover `tmp*` files manually if any remain |
+
+Tolerated duplicates still exit with code `1`. A worker failure never produces a partial result: the parent re-indexes sequentially and reproduces the same error (OLD before NEW).
 
 ## Python API
 
@@ -264,55 +355,37 @@ if __name__ == "__main__":
 ```
 
 `diff()` returns a context-managed, disk-backed `DiffResult`. Entering the
-context completely validates and indexes both sources. Changes, duplicates,
-schema changes, and field summaries are then iterated lazily instead of being
-materialized in memory.
+context indexes and validates both sources as read during indexing; only JSONL
+sources with `--field-diff` are re-verified afterwards (see Architecture →
+Field-diff reread).
+
+Changes, duplicates, schema changes, and field summaries are then iterated
+lazily instead of being materialized in memory.
 
 Applications must protect the entry point because indexing uses worker
-processes. See [Parallel indexing](docs/parallel-indexing.md#application-entry-points)
-for the multiprocessing requirements.
+processes ([Parallel indexing](docs/parallel-indexing.md#application-entry-points)).
 
-The immutable result models include:
-
-- `Summary` and `SchemaSummary`
-- `Change` and `SourceLocation`
-- `FieldChange`, `FieldOperation`, and `FieldSummary` (with `field_diff=True`)
-- `Duplicate`
-- `SchemaChange` and `SchemaFieldProfile`
-
-The public exception hierarchy is rooted at `JsonlDiffError`:
-
-- `ConfigurationError`
-- `InputError`
-- `DuplicateKeyError`
-- `ResourceError`
-
-See the [Python API reference](docs/python-api.md) for the complete signature,
-models, iterator behavior, numeric key semantics, and error hierarchy.
+The result models (`Summary`, `Change`, `Duplicate`, `SchemaChange`,
+`FieldSummary`, …) and the exception hierarchy rooted at `JsonlDiffError`
+(`ConfigurationError`, `InputError`, `DuplicateKeyError`, `ResourceError`)
+are covered in full in the [Python API reference](docs/python-api.md).
 
 ## Comparison semantics
 
-The comparison is intentionally strict:
-
-- Each JSONL line must contain exactly one valid top-level object.
-- `--format json` requires one top-level array whose elements are records.
-- Blank lines, malformed JSON, `NaN`, and infinities are rejected.
-- Repeated object properties use last-wins semantics.
-- Identity fields are top-level JSON values; nested identity paths are not supported.
-- Object member order is ignored recursively; array order remains significant.
-- JSON types remain distinct: `"1"` is not `1`, and `true` is not `1`.
-- Parsed numeric representation remains significant: `1` is not `1.0`, and
-  `1.0` is not `1.00`.
-- Unicode strings are compared without normalization.
-- Duplicate identities fail unless `first` or `last` is explicitly selected.
-- Changes are emitted in deterministic canonical-identity order.
+The comparison is intentionally strict: each JSONL line must contain exactly
+one valid top-level object, identity is defined by top-level fields, object
+member order is ignored while array order is significant, and JSON types and
+numeric representations stay distinct (`"1"` is not `1`, `1` is not `1.0`).
+Duplicate identities fail unless `first` or `last` is explicitly selected, and
+changes are emitted in deterministic canonical-identity order.
 
 `--where` decides which records participate. `--key` defines their identity.
 `--ignore` excludes fields from content comparison. `--schema-ignore`
 independently excludes fields from observed-schema profiling.
 
-Read [Comparison semantics](docs/comparison-semantics.md) for duplicate rules,
-ignore-pointer edge cases, filter order, schema inference, and numeric behavior.
+Read [Comparison semantics](docs/comparison-semantics.md) for the full rules:
+strict records, duplicate handling, ignore-pointer edge cases, filter order,
+schema inference, and numeric behavior.
 
 ## Sources and compression
 
@@ -326,11 +399,19 @@ ignore-pointer edge cases, filter order, schema inference, and numeric behavior.
 | bzip2 (`.bz2`)              |     Yes      |     Yes      |
 | xz (`.xz`)                  |     Yes      |     Yes      |
 | Zstandard (`.zst`)          | Python 3.14+ | Python 3.14+ |
-| ZIP archive                 |      No      |      No      |
 
 Source opening and decompression are delegated to `py-jsonl`. File-like inputs
 and stdin are staged in the private temporary workspace so both indexing
-workers can reopen them (see [Architecture](docs/architecture.md#sources-and-compression)).
+workers can reopen them. See
+[Architecture → Sources and compression](docs/architecture.md#sources-and-compression)
+for the full account.
+
+> **Security:** no timeout, authentication, or decompressed-size limit is
+> applied to URL sources. Do not point `jsonl-diff` directly at a URL or
+> compressed file you do not trust; download and validate it first.
+
+> **Note:** the string `"-"` is CLI-only; in the Python API pass
+> `sys.stdin.buffer` (or any binary file-like object).
 
 ## Scope
 
@@ -343,7 +424,7 @@ editor. It intentionally does not provide:
 - fuzzy matching or numeric tolerances;
 - unordered-array comparison;
 - declared-schema validation or input repair;
-- ZIP, database, or cloud-provider inputs;
+- database or cloud-provider inputs;
 - GUI or HTML reports.
 
 ## Documentation
@@ -359,12 +440,18 @@ editor. It intentionally does not provide:
 ## Development
 
 ```bash
-uv sync --group test --group lint
+uv sync --locked --group test --group lint
 # Lint
-uv run ruff check --quiet --output-format=concise .
-# Tests
-uv run python -Wd -m pytest tests/ --cov
+uv run ruff check --quiet --output-format=concise
+# Tests (with coverage, as in CI)
+uv run pytest tests/ --cov=jsonl_diff --cov-report=xml:coverage.xml
 ```
+
+These are the commands CI runs (`.github/workflows/ci.yml`); lint and
+coverage run only on the newest supported Python in CI, while the other
+matrix jobs run plain `uv run pytest tests/`.
+
+Running the module from a source checkout without installing it fails at import: `__version__` is read from the installed package metadata. Use `uv run` (as above) or install the package first.
 
 ## License
 

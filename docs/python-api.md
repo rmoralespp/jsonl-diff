@@ -2,8 +2,9 @@
 
 [← Back to README](../README.md)
 
-Full reference for `diff()`, `DiffResult`, result models, and the exception
-hierarchy. See the main [README](../README.md) for a quick-start example.
+Full reference for `diff()`, `DiffResult`, result models, the exception
+hierarchy, and the `main()` command-line entry point. See the main
+[README](../README.md) for a quick-start example.
 
 ## Comparing sources
 
@@ -59,7 +60,9 @@ def diff(
 Parameters:
 
 - `old`, `new`: path (`str`/`os.PathLike`), `file://` or HTTP/HTTPS URL, or a
-  file-like object.
+  file-like object. A file-like object may be binary or text; it is read in
+  1 MiB chunks and need not be seekable. Text is encoded as UTF-8; read
+  errors raise `InputError`.
 - `key`: identity field name, or a sequence of names for a composite identity.
 - `ignore`: RFC 6901 pointers excluded from content comparison.
 - `where`: JMESPath expression selecting the participating records.
@@ -88,17 +91,39 @@ are parsed incrementally with `ijson`, and reported locations are one-based
 element ordinals instead of physical lines. Both formats support the same
 sources.
 
-Using `DiffResult` as a context manager is required. It owns the temporary
+Using `DiffResult` as a context manager is required: it owns the temporary
 resources and removes its private workspace on exit. A result cannot be entered
-more than once. Its summary becomes available after entering and remains
-available after closing; iterating changes requires the context to remain open.
+more than once. Its summary remains available after closing; iterating changes
+requires the context to remain open.
 
-All queries inside one context reuse the same index: `summary`, `changes()`,
+All queries inside one context reuse the same index, so `summary`, `changes()`,
 `schema_changes()`, `field_summary()`, and `duplicates()` can be called any
-number of times, with or without operation filters, without reading the
-sources again.
-Prefer one context over several `diff()` calls on the same inputs, since each
-new context indexes both sources from scratch.
+number of times without reading the sources again. Prefer one context over
+several `diff()` calls, since each new context indexes both sources from
+scratch.
+
+## Command-line entry point (`main`)
+
+`main(argv=None) -> int` runs the command-line interface from Python code:
+
+```python
+from jsonl_diff import main
+
+raise SystemExit(main(["old.jsonl", "new.jsonl", "--key", "id"]))
+```
+
+It returns `0` when no differences were found, `1` when differences,
+tolerated duplicates, or schema changes were found, and `2` on input,
+resource, or output failure. Invalid usage does not return:
+`parser.error()` raises `SystemExit(3)`, and `--help` exits with
+`SystemExit(0)`, so callers embedding the CLI must be prepared to catch
+`SystemExit`. When `argv` is `None`, the arguments default to `sys.argv[1:]`.
+
+The installed `jsonl-diff` console entry point calls `jsonl_diff:main`, and
+the module guard `if __name__ == "__main__": sys.exit(main())` makes
+`python -m jsonl_diff` behave the same way.
+
+`--version` prints `jsonl-diff <version>` and exits with code 0. `jsonl_diff.__version__` exposes the same version to the Python API; it is read from the installed package metadata, so importing the module from a source checkout without installing it raises `PackageNotFoundError`.
 
 ## Result models
 
@@ -116,11 +141,9 @@ Summary(
 ```
 
 It exposes integer fields `equal`, `added`, `deleted`, `modified`,
-`old_duplicates`, and `new_duplicates`. `different` covers record
-reconciliation differences, `has_duplicates` covers uniqueness findings, and
-`has_schema_changes` covers requested observed-schema differences.
-`has_issues` covers any of the three. The same values and booleans are
-available directly as read-only `DiffResult` properties.
+`old_duplicates`, and `new_duplicates`, plus booleans `different`,
+`has_duplicates`, `has_schema_changes`, and `has_issues`, also available
+directly as read-only `DiffResult` properties.
 
 With `schema_diff=True`, `Summary.schema` and `result.schema_summary` contain
 an immutable `SchemaSummary` with `fields_added`, `fields_removed`,
@@ -134,7 +157,8 @@ Each item from `result.changes()` is an immutable `Change` with:
 - `old` and `new`: optional `SourceLocation(source, line)` values, where `source`
   is `"OLD"` or `"NEW"`;
 - `old_line` and `new_line`: convenience properties returning a one-based
-  physical line (element ordinal for `format="json"`) or `None`;
+  line (physical line for JSONL; one-based element ordinal for
+  `--format json`) or `None`;
 - `patch`: field-level changes for modified records with `field_diff=True`,
   otherwise `None`.
 
@@ -157,13 +181,10 @@ with diff("old.jsonl", "new.jsonl", key="id", field_diff=True) as result:
             print(change.key, field.op, field.path, field.old, field.value)
 ```
 
-`result.field_summary()` lazily yields immutable `FieldSummary` values that
-aggregate those operations across all modified records, one per RFC 6901
-`path`, with integer `added`, `removed`, and `replaced` counts. Items are
-ordered by path, matching the `field_summary` records of the details report.
-Totals are computed on first use and stored in the temporary index, so repeated
-calls do not recompute patches and memory stays bounded for any number of
-distinct paths:
+`result.field_summary()` lazily yields immutable `FieldSummary` values, one
+per RFC 6901 `path`, with integer `added`, `removed`, and `replaced` counts,
+ordered by path like the details report. Totals are computed on first use and
+stored in the temporary index, so repeated calls do not recompute patches:
 
 ```python
 with diff("old.jsonl", "new.jsonl", key="id", field_diff=True) as result:
@@ -184,10 +205,9 @@ with diff("old.jsonl", "new.jsonl", key="id") as result:
 ```
 
 With `duplicates="first"` or `"last"`, `result.duplicates()` lazily yields one
-immutable `Duplicate` per discarded occurrence. Each item exposes `key`,
-`source`, `selected` and `discarded` locations, `selected_line` and
-`discarded_line` conveniences, and `content_equal`. The equality flag compares
-canonical content after ignored fields are removed:
+immutable `Duplicate` per discarded occurrence, exposing `key`, `source`,
+`selected`/`discarded` locations and lines, and `content_equal` (canonical
+content equality after ignored fields are removed):
 
 ```python
 with diff("old.jsonl", "new.jsonl", key="id", duplicates="first") as result:
@@ -205,10 +225,11 @@ Duplicate iteration, like change iteration, requires the context to remain
 open. Summary duplicate counts remain available after closing.
 
 `result.schema_changes()` lazily yields immutable `SchemaChange` values ordered
-by RFC 6901 path and operation. Each change has a `SchemaChangeOperation`,
-`path`, and optional OLD/NEW `SchemaFieldProfile`. Profiles expose
-`parent_objects`, `present`, `missing`, `nulls`, `types`, `type_counts`,
-`nullable`, and `required`. Pass an operation to filter the iterator:
+by RFC 6901 path (for the same path: `types_changed`, `nullability_changed`,
+`requiredness_changed`), each with a `SchemaChangeOperation`, `path`, and
+optional OLD/NEW `SchemaFieldProfile` (`parent_objects`, `present`, `missing`,
+`nulls`, `types`, `type_counts`, `nullable`, `required`). Pass an operation to
+filter the iterator:
 
 ```python
 from jsonl_diff import SchemaChangeOperation
@@ -227,6 +248,19 @@ is canonicalized, array order is significant, and number representation is
 significant for identity: `1` and `1.0` are different records even though they
 compare equal in Python.
 
+## Configuration object (`DiffConfig`)
+
+`result.config` is the frozen `DiffConfig` built from the arguments passed to `diff()`, with values normalized as follows:
+
+- `key`: identity field names, sorted lexicographically; repeated or empty names are rejected with `ConfigurationError`.
+- `ignore` / `schema_ignore`: RFC 6901 pointers with duplicates removed, in first-seen order.
+- `where`: the filter expression as passed; `where_expression` is the compiled JMESPath expression (`None` when no filter was given).
+- `duplicates` / `missing_key`: the resolved `DuplicatePolicy` / `MissingKeyPolicy` values.
+- `format`: `"jsonl"` (default) or `"json"`.
+- `schema_diff`, `field_diff`: booleans as passed.
+
+The object is immutable; a later `diff()` call does not affect a result that is already open.
+
 ## API errors
 
 The public error hierarchy starts with `JsonlDiffError`:
@@ -237,9 +271,11 @@ The public error hierarchy starts with `JsonlDiffError`:
 - `InputError`: an invalid source or record, or a source changed during a
   field-diff reread; exposes `source` and optional `line`. Ignore pointers
   that traverse an array are reported this way when a record contains one;
-- `DuplicateKeyError`: an `InputError` with `key` and the first/repeated physical lines in `lines`;
+- `DuplicateKeyError`: an `InputError` with `key` and the first/repeated
+  lines (physical line for JSONL; one-based element ordinal for
+  `--format json`) in `lines`;
 - `ResourceError`: the temporary index or indexing workers cannot be created,
   accessed, or written.
 
-Failures during `diff()` clean up the workspace before the exception is
-raised.
+Failures while entering the result's context clean up the temporary workspace
+before the exception is raised.
