@@ -24,9 +24,13 @@ The merge uses `ATTACH DATABASE` and `INSERT INTO ... SELECT ...`. Records are
 already keyed by side and identity, so SQLite performs the copy without
 re-parsing either input.
 
-The multiprocessing context follows the Python interpreter's default start
-method. This is typically `spawn` on Windows and macOS; current Python versions
-may use `forkserver` rather than `fork` by default on POSIX.
+The multiprocessing context is `multiprocessing.get_context()` with no
+explicit start method, so it follows the Python interpreter's default. That
+default is `spawn` on Windows and macOS; on CPython 3.14+ it is `forkserver`
+on POSIX platforms other than macOS, where `fork` was the default before. See
+the official
+[`multiprocessing` documentation](https://docs.python.org/3/library/multiprocessing.html#contexts-and-start-methods)
+for the current defaults.
 
 ## Streams and stdin
 

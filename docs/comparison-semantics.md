@@ -16,7 +16,8 @@ filters records, compares content, and orders output. See the main
 - Duplicate object property names within a record follow JSON's last-wins
   semantics: the last occurrence of a repeated name is kept.
 - Top-level arrays, strings, numbers, booleans, and `null` are rejected.
-- Input errors identify `OLD` or `NEW` and include the physical line when available.
+- Input errors identify `OLD` or `NEW` and include the line (physical line
+  for JSONL; one-based element ordinal for `--format json`) when available.
 - Integer literals longer than CPython's `int_max_str_digits` limit (4300
   digits by default) are rejected by the `msgspec` decoder.
 - Decimal conversion failures, including exponents outside the representable
@@ -57,9 +58,11 @@ identify the same record.
 
 Every normalized identity must be unique within OLD and within NEW by default.
 The first duplicate aborts the comparison; `DuplicateKeyError` reports the
-first occurrence and repeated physical line. Set `duplicates="first"` to keep
+first occurrence and the repeated line (physical line for JSONL; one-based
+element ordinal for `--format json`). Set `duplicates="first"` to keep
 the first occurrence or `duplicates="last"` to keep the last occurrence and
-its physical line. These tolerant policies depend on physical input order.
+its line (physical line for JSONL; one-based element ordinal for
+`--format json`). These tolerant policies depend on physical input order.
 
 Tolerated duplicates remain data-quality findings. They do not abort indexing,
 but each discarded occurrence is counted separately for OLD and NEW, exposed
@@ -117,10 +120,11 @@ literals, are parsed as `Decimal`, like input values. Numeric functions accept
 these values as numbers: `` amount == `0.1` `` matches an input value of `0.1`,
 and `to_number()` does not truncate decimal values. Numeric comparisons use
 numeric value, not the representation-sensitive rules used for record identity
-and content. Arithmetic on decimals follows Python's `decimal` context.
-`to_string()` serializes decimals as JSON numbers, including inside arrays and
-objects, rather than turning them into quoted strings. Object member order and
-standard ASCII escaping are preserved; an argument that is already a string is
+and content. Decimal arithmetic uses the default `decimal` context (28-digit
+precision). `to_string()` serializes decimals as JSON numbers, including inside
+arrays and objects, rather than turning them into quoted strings.
+`to_string()` preserves input member order; non-ASCII characters are escaped
+as `\uXXXX`, ASCII text is unchanged; an argument that is already a string is
 returned unchanged.
 
 ## Observed schema diff

@@ -109,6 +109,18 @@ compression formats are listed in the
 
 Zstandard follows `py-jsonl`, which relies on the standard-library zstd support
 added in Python 3.14, so `.zst` is unsupported on earlier Python versions.
+
+Archive formats (`.zip`, `.tar`, `.tar.gz`, …) are **not** supported as sources.
+`jsonl-diff` only uses `jsonl.load()` (JSONL) and `jsonl.open_stream()`
+(`--format json`); neither opens archives — that requires
+`jsonl.load_archive()`, which `jsonl-diff` does not call. A `.zip` source is
+therefore treated as uncompressed input and fails on the first line with
+`InputError` ("invalid input (...)"). Compression detection itself is by file
+extension with a magic-number fallback for local paths, and by magic bytes
+for URLs and binary file-like objects (see the `py-jsonl` documentation); a
+`.gz` file renamed to `.jsonl` is still detected from its magic bytes, while
+a URL needs no filename extension. To compare the contents of an archive,
+extract the `.jsonl`/`.json` member first.
 Compression and HTTP transfer do not affect the reported line numbers: they
 are decoded physical lines for JSONL and one-based array-element ordinals for
 `--format json`.

@@ -38,7 +38,9 @@ containing changed identity `2` and added identity `3`, the file is:
   normalized `schema_ignore` pointers. With `--field-diff`, it contains
   `field_diff: true`.
 - **`schema_change`**: emitted only with `--schema-diff`, ordered by RFC 6901
-  path and operation before duplicate and record changes. `op` is
+  path; for the same path, in the fixed order `types_changed`,
+  `nullability_changed`, `requiredness_changed`, before duplicate and record
+  changes. `op` is
   `field_added`, `field_removed`, `types_changed`, `nullability_changed`, or
   `requiredness_changed`. Available `old` and `new` profiles contain
   `parent_objects`, `present`, `missing`, `nulls`, and non-null `types`
@@ -154,5 +156,8 @@ and the `--details` path.
 
 The normal stdout summary is unchanged when `--details` is used, unless
 `--quiet` suppresses it. A write failure can leave a partial details file and
-returns exit code `2`. For `--format json` sources, `old_line`/`new_line` hold
-one-based array-element ordinals rather than physical lines.
+returns exit code `2`. `--details` pointing to a directory or an unwritable
+location fails with exit code `2` after indexing; the target is only checked
+for aliasing with OLD/NEW, not for writability. For `--format json` sources,
+`old_line`/`new_line` hold one-based array-element ordinals rather than
+physical lines.

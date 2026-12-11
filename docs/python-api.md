@@ -2,8 +2,9 @@
 
 [← Back to README](../README.md)
 
-Full reference for `diff()`, `DiffResult`, result models, and the exception
-hierarchy. See the main [README](../README.md) for a quick-start example.
+Full reference for `diff()`, `DiffResult`, result models, the exception
+hierarchy, and the `main()` command-line entry point. See the main
+[README](../README.md) for a quick-start example.
 
 ## Comparing sources
 
@@ -59,7 +60,9 @@ def diff(
 Parameters:
 
 - `old`, `new`: path (`str`/`os.PathLike`), `file://` or HTTP/HTTPS URL, or a
-  file-like object.
+  file-like object. A file-like object may be binary or text; it is read in
+  1 MiB chunks and need not be seekable. Text is encoded as UTF-8; read
+  errors raise `InputError`.
 - `key`: identity field name, or a sequence of names for a composite identity.
 - `ignore`: RFC 6901 pointers excluded from content comparison.
 - `where`: JMESPath expression selecting the participating records.
@@ -100,6 +103,27 @@ sources again.
 Prefer one context over several `diff()` calls on the same inputs, since each
 new context indexes both sources from scratch.
 
+## Command-line entry point (`main`)
+
+`main(argv=None) -> int` runs the command-line interface from Python code:
+
+```python
+from jsonl_diff import main
+
+raise SystemExit(main(["old.jsonl", "new.jsonl", "--key", "id"]))
+```
+
+It returns `0` when no differences were found, `1` when differences,
+tolerated duplicates, or schema changes were found, and `2` on input,
+resource, or output failure. Invalid usage does not return:
+`parser.error()` raises `SystemExit(3)`, and `--help` exits with
+`SystemExit(0)`, so callers embedding the CLI must be prepared to catch
+`SystemExit`. When `argv` is `None`, the arguments default to `sys.argv[1:]`.
+
+The installed `jsonl-diff` console entry point calls `jsonl_diff:main`, and
+the module guard `if __name__ == "__main__": sys.exit(main())` makes
+`python -m jsonl_diff` behave the same way.
+
 ## Result models
 
 `result.summary` is an immutable `Summary`:
@@ -134,7 +158,8 @@ Each item from `result.changes()` is an immutable `Change` with:
 - `old` and `new`: optional `SourceLocation(source, line)` values, where `source`
   is `"OLD"` or `"NEW"`;
 - `old_line` and `new_line`: convenience properties returning a one-based
-  physical line (element ordinal for `format="json"`) or `None`;
+  line (physical line for JSONL; one-based element ordinal for
+  `--format json`) or `None`;
 - `patch`: field-level changes for modified records with `field_diff=True`,
   otherwise `None`.
 
@@ -205,7 +230,8 @@ Duplicate iteration, like change iteration, requires the context to remain
 open. Summary duplicate counts remain available after closing.
 
 `result.schema_changes()` lazily yields immutable `SchemaChange` values ordered
-by RFC 6901 path and operation. Each change has a `SchemaChangeOperation`,
+by RFC 6901 path; for the same path, in the fixed order `types_changed`,
+`nullability_changed`, `requiredness_changed`. Each change has a `SchemaChangeOperation`,
 `path`, and optional OLD/NEW `SchemaFieldProfile`. Profiles expose
 `parent_objects`, `present`, `missing`, `nulls`, `types`, `type_counts`,
 `nullable`, and `required`. Pass an operation to filter the iterator:
@@ -237,9 +263,11 @@ The public error hierarchy starts with `JsonlDiffError`:
 - `InputError`: an invalid source or record, or a source changed during a
   field-diff reread; exposes `source` and optional `line`. Ignore pointers
   that traverse an array are reported this way when a record contains one;
-- `DuplicateKeyError`: an `InputError` with `key` and the first/repeated physical lines in `lines`;
+- `DuplicateKeyError`: an `InputError` with `key` and the first/repeated
+  lines (physical line for JSONL; one-based element ordinal for
+  `--format json`) in `lines`;
 - `ResourceError`: the temporary index or indexing workers cannot be created,
   accessed, or written.
 
-Failures during `diff()` clean up the workspace before the exception is
-raised.
+Failures while entering the result's context clean up the temporary workspace
+before the exception is raised.
