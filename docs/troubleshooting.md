@@ -52,7 +52,7 @@ ERROR: invalid input (ValueError) in OLD at line 7
 
 An `InputError` wrapping a read or decode failure: malformed JSON, a record
 that is not a JSON object (`each record must be a JSON object`), a blank line,
-`NaN`/infinities, or a failed HTTP fetch (see [Security](security.md)). The
+`NaN`/infinities, or a failed HTTP fetch. The
 message names the source and the line when it is known.
 
 **Action:** inspect the reported line (or the reported URL) and fix the
@@ -93,31 +93,5 @@ The exit code is unaffected.
 **Action:** check the temporary directory for leftover `tmp*` files and
 remove them manually if they remain.
 
-## Exit code 1 is not an error
 
-Exit code `1` means differences were found: changed records, tolerated
-duplicates, or schema changes (when `--schema-diff` is on). It does not mean
-the comparison failed. To see only whether a comparison succeeded, check for
-exit code `2` (input/resource/output failure) or `3` (invalid usage).
 
-## Exit code 2 vs 3
-
-- **Exit 2** — the comparison ran but failed: bad input, unreadable source,
-  resource failure, or output failure. Examples: `invalid input (…)`,
-  `duplicate key …`, `could not build the temporary index`, and a
-  `--details` target that cannot be written (reported as
-  `ERROR: output failed (<ExceptionType>)`, for example
-  `IsADirectoryError`).
-- **Exit 3** — the invocation itself is invalid and is rejected before any
-  input is read: `--field-diff` without `--details`, `--schema-ignore`
-  without `--schema-diff`, `--details` empty or the same file as OLD/NEW,
-  both inputs from stdin, or an invalid `--key`, `--where`, or policy value.
-  The CLI prints a usage message and `jsonl-diff: error: …` on stderr.
-
-## Invalid `--details` target
-
-If `--details` points to a directory or an unwritable location, the report
-write fails with exit code `2` (`ERROR: output failed (<ExceptionType>)`,
-for example `IsADirectoryError` for a directory) after indexing. The target is only checked for aliasing with OLD/NEW before the
-run, not for writability — so choose a writable path in an existing
-directory.

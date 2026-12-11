@@ -13,9 +13,8 @@
 * **Added:** `jsonl_diff.__all__` defines the public API surface (`diff`, `main`, result models,
   enums, exceptions, `DiffConfig`, `__version__`); `DiffConfig` is documented in the Python API
   guide ([Docs] G9).
-* **Added:** New "Security / Untrusted inputs" guidance for remote sources: no timeout, authentication
-  or decompressed-size limit is applied, so untrusted URLs should be downloaded and validated first
-  ([Docs] G2).
+* **Docs:** Warn that no timeout, authentication or decompressed-size limit is applied to URL
+  sources, so untrusted URLs should be downloaded and validated first ([Docs] G2).
 * **Added:** Troubleshooting guide (`docs/troubleshooting.md`) covering the common `InputError`,
   `ResourceError`, duplicate-key and exit-code failures and what to do about them ([Docs] G3).
 * **Added:** "Limits" guidance: empty inputs, `--where` matching nothing, disk use, and the absence

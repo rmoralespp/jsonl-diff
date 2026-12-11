@@ -3,7 +3,7 @@
 [← Back to README](../README.md)
 
 What `jsonl-diff` does not bound, and what to expect at the edges: empty
-inputs, filters that match nothing, unwritable report targets, very large
+inputs, filters that match nothing, very large
 identities, and disk use. There is no explicit size limit on records,
 identities, or inputs in `jsonl_diff.py`; the practical limits are disk
 space and the SQLite index.
@@ -20,13 +20,6 @@ space and the SQLite index.
   the result is the same all-zero summary as for empty inputs (exit code
   `0`).
 
-## `--details` to a directory or unwritable path
-
-If `--details` points to a directory or a location that cannot be written,
-the report write fails with exit code `2` after indexing
-(`ERROR: output failed (<ExceptionType>)`; `IsADirectoryError` for a
-directory). The target is only checked for aliasing with OLD/NEW before the
-run, not for writability. See [Troubleshooting](troubleshooting.md).
 
 ## Very large identities
 

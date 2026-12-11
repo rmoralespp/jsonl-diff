@@ -401,8 +401,11 @@ Source opening and decompression are delegated to `py-jsonl`. File-like inputs
 and stdin are staged in the private temporary workspace so both indexing
 workers can reopen them. See
 [Architecture → Sources and compression](docs/architecture.md#sources-and-compression)
-for the full account, including security considerations for untrusted inputs
-([Security](docs/security.md)).
+for the full account.
+
+> **Security:** no timeout, authentication, or decompressed-size limit is
+> applied to URL sources. Do not point `jsonl-diff` directly at a URL or
+> compressed file you do not trust; download and validate it first.
 
 > **Note:** the string `"-"` is CLI-only; in the Python API pass
 > `sys.stdin.buffer` (or any binary file-like object).
@@ -437,7 +440,6 @@ editor. It intentionally does not provide:
 | [Parallel indexing](docs/parallel-indexing.md) | Workers, recovery, and application entry points |
 | [Details format](docs/details-format.md) | JSONL report contract |
 | [Python API](docs/python-api.md) | Signature, models, iterators, and errors |
-| [Security](docs/security.md) | Untrusted inputs, downloads, and decompression |
 | [Troubleshooting](docs/troubleshooting.md) | Errors, exit codes, and recommended actions |
 | [Limits](docs/limits.md) | Empty inputs, disk use, and size boundaries |
 
