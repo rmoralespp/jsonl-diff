@@ -11,7 +11,8 @@ def _write_zip(path, member_name, content):
 
 
 class TestZipSources:
-    """G11 (#64): a `.zip` file passed as a source is rejected.
+    """
+    G11 (#64): a `.zip` file passed as a source is rejected.
 
     The archives used here contain valid JSONL/JSON members on purpose:
     the rejection is about the container, not about corrupt content.

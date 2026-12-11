@@ -376,12 +376,18 @@ class Duplicate:
 
     @property
     def selected_line(self) -> int:
-        """Return the line selected by the duplicate policy (physical line for JSONL; one-based element ordinal for --format json)."""
+        """
+        Return the line selected by the duplicate policy (physical line
+        for JSONL; one-based element ordinal for --format json).
+        """
         return self.selected.line
 
     @property
     def discarded_line(self) -> int:
-        """Return the line discarded by the duplicate policy (physical line for JSONL; one-based element ordinal for --format json)."""
+        """
+        Return the line discarded by the duplicate policy (physical line
+        for JSONL; one-based element ordinal for --format json).
+        """
         return self.discarded.line
 
 
