@@ -4,9 +4,68 @@
 
 * **Changed:** The `--details` report writes change events as bytes, splicing the already-canonical
   identities and changed values instead of decoding and re-encoding them. Report content is
-  unchanged; on 1M records (400k changes) the details phase drops from ~2.3 s to ~1.3 s, and with
-  `--field-diff` from ~5.2 s to ~3.7 s.
+  unchanged; the details phase is faster ([Docs] E4).
 * **Changed:** Details report lines now end with `\n` on every platform; Windows previously wrote `\r\n`.
+* **Added:** `--version` prints the installed version and exits, and `jsonl_diff.__version__` exposes
+  the version to the Python API ([Docs] G1).
+* **Added:** The `--details` report `meta` now records `"format": "jsonl"` or `"json"`, so a report
+  states which input format its line numbers refer to ([Docs] G6).
+* **Added:** `jsonl_diff.__all__` defines the public API surface (`diff`, `main`, result models,
+  enums, exceptions, `DiffConfig`, `__version__`); `DiffConfig` is documented in the Python API
+  guide ([Docs] G9).
+* **Added:** New "Security / Untrusted inputs" guidance for remote sources: no timeout, authentication
+  or decompressed-size limit is applied, so untrusted URLs should be downloaded and validated first
+  ([Docs] G2).
+* **Added:** Troubleshooting guide (`docs/troubleshooting.md`) covering the common `InputError`,
+  `ResourceError`, duplicate-key and exit-code failures and what to do about them ([Docs] G3).
+* **Added:** "Limits" guidance: empty inputs, `--where` matching nothing, disk use, and the absence
+  of record-size and memory limits ([Docs] G5).
+* **Added:** Migration guide (`docs/migration.md`) collecting the breaking changes from v0.1.x/0.2.x
+  ([Docs] G12).
+* **Added:** Documentation index (`docs/index.md`) listing every guide ([Docs] M2).
+* **Fixed:** A `null` single-field identity now reports `identity field ... must not be null for a
+  single-field identity` instead of the misleading `must be a non-null scalar`; objects and arrays
+  remain valid identities ([Docs] E1).
+* **Docs:** Correct the `schema_change` ordering to "ordered by RFC 6901 path; for the same path, in
+  the fixed order `types_changed`, `nullability_changed`, `requiredness_changed`" ([Docs] E2).
+* **Docs:** Replace "physical line" with "line (physical line for JSONL; one-based element ordinal
+  for `--format json`)" wherever input positions are described, including `DuplicateKeyError.lines`
+  and `Change.old_line`/`new_line` ([Docs] E3).
+* **Docs:** Remove unreproducible performance figures; see `docs/benchmarks.md` for the measurement
+  methodology that future figures must follow ([Docs] E4).
+* **Docs:** Align the README development commands with CI (`uv sync --locked ...`,
+  `uv run pytest tests/ --cov=jsonl_diff --cov-report=xml:coverage.xml`) ([Docs] E5).
+* **Docs:** Entering the context indexes and validates both sources as read during indexing; only
+  JSONL sources with `--field-diff` are re-verified afterwards ([Docs] E6).
+* **Docs:** Field-diff reread disk use is roughly the combined canonical size of the OLD and NEW
+  bodies of modified records, plus the `(side, identity)` index ([Docs] E7).
+* **Docs:** Document `main(argv)` returning an `int`, and that `parser.error()`/`--help` raise
+  `SystemExit` (3 and 0) instead of returning ([Docs] G8).
+* **Docs:** Specify the file-like object protocol: binary or text, read in 1 MiB chunks, need not be
+  seekable, text encoded as UTF-8, read errors raise `InputError` ([Docs] G10).
+* **Docs:** Document ZIP/TAR archives as unsupported sources: `jsonl-diff` reads through
+  `py-jsonl`'s `load()`/`open_stream()`, which do not open archives; a `.zip` source fails with
+  `InputError` ("invalid input (...)") ([Docs] G11).
+* **Docs:** Installation notes per operating system (Linux, macOS, Windows), including the
+  `if __name__ == "__main__":` guard required by the `spawn` start method ([Docs] G4).
+* **Docs:** Add a full `--schema-diff` stdout example showing the `Observed schema:` section
+  ([Docs] G7).
+* **Docs:** Reduce README duplication: the README keeps summaries and links, each fact lives in its
+  canonical document ([Docs] M1).
+* **Docs:** Note that the string `"-"` is CLI-only; in the Python API pass `sys.stdin.buffer`
+  (or any binary file-like object) ([Docs] M6).
+* **Docs:** Failures while entering the result's context clean up the temporary workspace before the
+  exception is raised ([Docs] M3).
+* **Docs:** `--where` decimal arithmetic uses the default `decimal` context (28-digit precision);
+  `to_string()` preserves input member order, escapes non-ASCII as `\uXXXX`, and leaves ASCII
+  unchanged ([Docs] M4).
+* **Docs:** Clarify the multiprocessing start method wording, stating the default per Python version
+  with a reference to the official `multiprocessing` documentation ([Docs] M5).
+* **Docs:** `--details` pointing to a directory or an unwritable location fails with exit code 2
+  after indexing; the target is only checked for aliasing with OLD/NEW, not for writability
+  ([Docs] M8).
+* **Tests:** Add tests pinning the `.zip` rejection for JSONL and `--format json` inputs
+  ([Docs] G11).
 
 ## v0.3.4
 
@@ -17,8 +76,8 @@
 * **Changed:** With `format="json"` / `--format json` and field diff, workers stage each record's
   canonical body while indexing, so patches no longer reparse both arrays or read the sources twice
   (second pass ~4x faster on 1M records). Temporary disk use grows by about the normalized size
-  of both inputs until the context is entered, and a JSON source changed after indexing is no
-  longer detected because it is not reread (#31).
+  of both inputs during `__enter__`, before the result is returned, and a JSON source changed after indexing is no
+  longer detected because it is not reread (#31, [Docs] M7).
 * **Changed:** Update test dependencies `coverage` to 7.17.1 and `pytest` to 9.2.0.
 * **Changed:** `jsonl-diff --help` now describes every option and the exit codes.
 * **Docs:** Document stdin and `file://` sources, the `diff()` parameters, and the `meta` fields
