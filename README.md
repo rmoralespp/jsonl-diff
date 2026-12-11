@@ -117,7 +117,7 @@ Property order and record order do not affect the result.
 ## CLI
 
 ```text
-jsonl-diff [-h] --key KEY [--ignore IGNORE] [--where WHERE]
+jsonl-diff [-h] [--version] --key KEY [--ignore IGNORE] [--where WHERE]
            [--duplicates {error,first,last}] [--missing-key {error,null}]
            [--details FILE] [--field-diff] [--schema-diff]
            [--schema-ignore POINTER] [--quiet] [--format {jsonl,json}]
@@ -127,6 +127,7 @@ jsonl-diff [-h] --key KEY [--ignore IGNORE] [--where WHERE]
 | Option                    | Purpose                                                               |
 |---------------------------|-----------------------------------------------------------------------|
 | `old`, `new`              | Local path, `file://` or HTTP/HTTPS URL, or `-` for stdin (not both)  |
+| `--version`               | Show the program version (`jsonl-diff <version>`) and exit            |
 | `--key KEY`               | Top-level identity field; repeat or comma-separate for composite keys |
 | `--ignore POINTER`        | RFC 6901 field pointer excluded from content comparison               |
 | `--where EXPRESSION`      | JMESPath filter evaluated against each record                         |
@@ -449,6 +450,8 @@ uv run pytest tests/ --cov=jsonl_diff --cov-report=xml:coverage.xml
 These are the commands CI runs (`.github/workflows/ci.yml`); lint and
 coverage run only on the newest supported Python in CI, while the other
 matrix jobs run plain `uv run pytest tests/`.
+
+Running the module from a source checkout without installing it fails at import: `__version__` is read from the installed package metadata. Use `uv run` (as above) or install the package first.
 
 ## License
 

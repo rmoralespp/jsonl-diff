@@ -123,6 +123,8 @@ The installed `jsonl-diff` console entry point calls `jsonl_diff:main`, and
 the module guard `if __name__ == "__main__": sys.exit(main())` makes
 `python -m jsonl_diff` behave the same way.
 
+`--version` prints `jsonl-diff <version>` and exits with code 0. `jsonl_diff.__version__` exposes the same version to the Python API; it is read from the installed package metadata, so importing the module from a source checkout without installing it raises `PackageNotFoundError`.
+
 ## Result models
 
 `result.summary` is an immutable `Summary`:
@@ -245,6 +247,19 @@ Key components use the parsed JSON types: integers are `int` and other numbers
 is canonicalized, array order is significant, and number representation is
 significant for identity: `1` and `1.0` are different records even though they
 compare equal in Python.
+
+## Configuration object (`DiffConfig`)
+
+`result.config` is the frozen `DiffConfig` built from the arguments passed to `diff()`, with values normalized as follows:
+
+- `key`: identity field names, sorted lexicographically; repeated or empty names are rejected with `ConfigurationError`.
+- `ignore` / `schema_ignore`: RFC 6901 pointers with duplicates removed, in first-seen order.
+- `where`: the filter expression as passed; `where_expression` is the compiled JMESPath expression (`None` when no filter was given).
+- `duplicates` / `missing_key`: the resolved `DuplicatePolicy` / `MissingKeyPolicy` values.
+- `format`: `"jsonl"` (default) or `"json"`.
+- `schema_diff`, `field_diff`: booleans as passed.
+
+The object is immutable; a later `diff()` call does not affect a result that is already open.
 
 ## API errors
 
