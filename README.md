@@ -398,7 +398,6 @@ schema inference, and numeric behavior.
 | bzip2 (`.bz2`)              |     Yes      |     Yes      |
 | xz (`.xz`)                  |     Yes      |     Yes      |
 | Zstandard (`.zst`)          | Python 3.14+ | Python 3.14+ |
-| ZIP archive                 |      No      |      No      |
 
 Source opening and decompression are delegated to `py-jsonl`. File-like inputs
 and stdin are staged in the private temporary workspace so both indexing
@@ -413,13 +412,6 @@ for the full account.
 > **Note:** the string `"-"` is CLI-only; in the Python API pass
 > `sys.stdin.buffer` (or any binary file-like object).
 
-> **Note:** ZIP (and TAR) archives are not opened: `jsonl-diff` reads through
-> `py-jsonl`'s `load()` / `open_stream()`, which handle compression (`.gz`,
-> `.bz2`, `.xz`, `.zst` on Python 3.14+) but not archives — archives require
-> `load_archive()`, which `jsonl-diff` does not use. Passing a `.zip` file
-> fails during indexing with `InputError` ("invalid input (...)"). Extract the
-> `.jsonl`/`.json` member first.
-
 ## Scope
 
 `jsonl-diff` is a dataset reconciliation tool—not a visual or structural JSON
@@ -431,7 +423,7 @@ editor. It intentionally does not provide:
 - fuzzy matching or numeric tolerances;
 - unordered-array comparison;
 - declared-schema validation or input repair;
-- ZIP, database, or cloud-provider inputs;
+- database or cloud-provider inputs;
 - GUI or HTML reports.
 
 ## Documentation

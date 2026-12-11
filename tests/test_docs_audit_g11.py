@@ -11,26 +11,12 @@ def _write_zip(path, member_name, content):
 
 
 class TestZipSources:
-    """G11 (#64): ZIP archives are not opened as sources.
-
-    `jsonl-diff` reads JSONL through `jsonl.load()` and `--format json`
-    through `jsonl.open_stream()`. Neither opens ZIP/TAR archives:
-    py-jsonl 1.5.4 documents archive support only via
-    `jsonl.load_archive()` (or a custom `opener=`), and `open_stream()`
-    states it "does not open ZIP/TAR archives". A `.zip` source is
-    therefore treated as uncompressed input and its first line fails to
-    decode, which `jsonl-diff` reports as `InputError` ("invalid input
-    (...)") via the `_READ_ERRORS` mapping in `_read_source`.
+    """G11 (#64): a `.zip` file passed as a source is rejected.
 
     The archives used here contain valid JSONL/JSON members on purpose:
     the rejection is about the container, not about corrupt content.
-
-    Behaviour to be confirmed by CI: the rejection itself follows from
-    the py-jsonl documentation quoted above, but the exact inner
-    exception type named in the message was derived from the docs and
-    from reading `_read_source`, not from executing this test, so the
-    assertions only pin the public contract (`InputError` with
-    "invalid input"), not the inner type name.
+    The assertions only pin the public contract (`InputError` with
+    "invalid input").
     """
 
     def test_zip_archive_is_rejected_for_jsonl(self, tmp_path):
