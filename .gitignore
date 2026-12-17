@@ -213,6 +213,10 @@ __marimo__/
 
 # pycharm
 .idea/
+
+# Zensical documentation build
+/site
+
 # benchmarks (generated data, isolated competitor environments, scratch)
 benchmarks/data/
 benchmarks/.tools/

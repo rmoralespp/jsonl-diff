@@ -1,6 +1,6 @@
 # Disk-backed architecture and temporary files
 
-[← Back to README](../README.md)
+[← Back to overview](index.md)
 
 How `jsonl-diff` indexes records, bounds memory, uses temporary disk space, and
 delegates source/compression handling.
@@ -109,9 +109,27 @@ single record must still fit in memory while it is parsed and canonicalized.
 Source opening and decompression are delegated to
 [`py-jsonl`](https://github.com/rmoralespp/jsonl). `--format json` opens the
 same decompressed byte stream with `jsonl.open_stream()` and parses top-level
-array elements incrementally with `ijson`. The supported sources and
-compression formats are listed in the
-[README](../README.md#sources-and-compression).
+array elements incrementally with `ijson`.
+
+| Source                      |     CLI      |  Python API  |
+|-----------------------------|:------------:|:------------:|
+| Local path (`str`/`Path`)   |     Yes      |     Yes      |
+| `file://` or HTTP/HTTPS URL |     Yes      |     Yes      |
+| Standard input (`-`)        |     Yes      |      No      |
+| File-like object            |      No      |     Yes      |
+| gzip (`.gz`)                |     Yes      |     Yes      |
+| bzip2 (`.bz2`)              |     Yes      |     Yes      |
+| xz (`.xz`)                  |     Yes      |     Yes      |
+| Zstandard (`.zst`)          | Python 3.14+ | Python 3.14+ |
+
+The string `"-"` is CLI-only; in the Python API pass `sys.stdin.buffer` (or
+any binary file-like object). File-like inputs and stdin are staged in the
+private temporary workspace so both indexing workers can reopen them.
+
+!!! warning "Security"
+    No timeout, authentication, or decompressed-size limit is applied to URL
+    sources. Do not point `jsonl-diff` directly at a URL or compressed file you
+    do not trust; download and validate it first.
 
 Zstandard follows `py-jsonl`, which relies on the standard-library zstd support
 added in Python 3.14, so `.zst` is unsupported on earlier Python versions.

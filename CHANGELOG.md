@@ -5,7 +5,6 @@
 * **Added:** `--version` prints the installed version and exits; `jsonl_diff.__version__` exposes it to the Python API.
 * **Added:** The `--details` report `meta` now records `"format": "jsonl"` or `"json"`, so a report states which input format its line numbers refer to.
 * **Added:** `jsonl_diff.__all__` defines the public API surface (`diff`, `main`, result models, enums, exceptions, `DiffConfig`, `__version__`).
-* **Added:** README troubleshooting table for common errors and their actions.
 * **Added:** Limits guidance: empty inputs, `--where` matching nothing, disk use, and the absence of record-size and memory limits.
 * **Changed:** The `--details` report writes change events as bytes, splicing canonical identities and changed values instead of decoding and re-encoding them; report content is unchanged.
 * **Changed:** Details report lines end with `\n` on every platform; Windows previously wrote `\r\n`.
@@ -15,6 +14,9 @@
 * **Docs:** Warn that no timeout, authentication, or decompressed-size limit applies to URL sources; download and validate untrusted URLs first.
 * **Docs:** The README Documentation table lists every guide.
 * **Tests:** Pin the `.zip` rejection for JSONL and `--format json` inputs.
+* **Added:** `Development Status :: 4 - Beta` classifier and a `Documentation` project URL (#38).
+* **Docs:** Publish the documentation site at <https://rmoralespp.github.io/jsonl-diff/>, built from `docs/` with Zensical (`doc` dependency group, `zensical.toml`) and deployed to GitHub Pages on release; add Home, Installation, CLI reference, and Changelog pages (#38).
+* **Docs:** Slim the README to an overview (install, quick start, Python API, scope, license) linking to the documentation site; the full CLI reference and exit codes move to `docs/cli.md`, the sources and compression table to `docs/architecture.md`, and the troubleshooting table is removed (#38).
 
 ## v0.3.4
 

@@ -1,10 +1,10 @@
 # Python API reference
 
-[← Back to README](../README.md)
+[← Back to overview](index.md)
 
 Full reference for `diff()`, `DiffResult`, result models, the exception
-hierarchy, and the `main()` command-line entry point. See the main
-[README](../README.md) for a quick-start example.
+hierarchy, and the `main()` command-line entry point. See the
+[overview](index.md#quick-start) for a quick-start example.
 
 ## Comparing sources
 

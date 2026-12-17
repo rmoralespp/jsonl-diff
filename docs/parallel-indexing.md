@@ -1,6 +1,6 @@
 # Parallel indexing
 
-[← Back to README](../README.md)
+[← Back to overview](index.md)
 
 How `jsonl-diff` indexes both inputs concurrently, merges their temporary
 databases, and preserves useful errors when a worker fails.

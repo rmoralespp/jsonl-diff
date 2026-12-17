@@ -1,0 +1,63 @@
+site_name = "jsonl-diff"
+site_description = "Compare large JSONL, NDJSON, and top-level JSON arrays by record identity without loading them into memory."
+site_url = "https://rmoralespp.github.io/jsonl-diff/"
+repo_url = "https://github.com/rmoralespp/jsonl-diff"
+repo_name = "rmoralespp/jsonl-diff"
+
+[theme]
+name = "material"
+
+# Palette for light mode
+[[theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "indigo"
+accent = "amber"
+
+# Toggle for light/dark mode
+[theme.palette.toggle]
+icon = "material/brightness-7"
+name = "Switch to dark mode"
+
+# Palette for dark mode
+[[theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "indigo"
+accent = "amber"
+
+# Toggle for light/dark mode
+[theme.palette.toggle]
+icon = "material/brightness-4"
+name = "Switch to light mode"
+
+[theme.features]
+"content.code.copy" = true
+"navigation.instant" = true
+"navigation.sections" = true
+"navigation.expand" = true
+"navigation.top" = true
+"toc.follow" = true
+
+[[nav]]
+Home = "index.md"
+
+[[nav]]
+Installation = "installation.md"
+
+[[nav]]
+"Command-line interface" = "cli.md"
+
+[[nav]]
+Guides = [
+    { "Comparison semantics" = "comparison-semantics.md" },
+    { "Details format" = "details-format.md" },
+    { "Architecture" = "architecture.md" },
+    { "Parallel indexing" = "parallel-indexing.md" },
+]
+
+[[nav]]
+"Python API" = "python-api.md"
+
+[[nav]]
+Changelog = "changes.md"

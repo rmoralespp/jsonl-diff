@@ -1,10 +1,10 @@
 # Comparison semantics
 
-[← Back to README](../README.md)
+[← Back to overview](index.md)
 
 Full rules governing how `jsonl-diff` parses records, defines identity,
-filters records, compares content, and orders output. See the main
-[README](../README.md) for installation and CLI/API usage.
+filters records, compares content, and orders output. See
+[Installation](installation.md) and the [CLI reference](cli.md) for usage.
 
 ## Strict JSONL records
 

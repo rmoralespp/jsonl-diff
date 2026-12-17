@@ -1,6 +1,6 @@
 # Details JSONL format
 
-[← Back to README](../README.md)
+[← Back to overview](index.md)
 
 `--details FILE` (CLI) streams a deterministic, machine-readable JSONL report
 after both inputs have been completely indexed and validated.
