@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## Versioning policy
+
+The public contract covered by Semantic Versioning is:
+
+- the command-line interface: options, arguments, defaults, and exit codes;
+- the machine-readable output: the `--details` report and `--schema-diff` formats;
+- the Python API exported in `jsonl_diff.__all__`.
+
+Private submodules (`jsonl_diff._*`) and the human-readable summary text are
+not part of the contract.
+
+While the project is in `0.x`, a release that breaks the contract increments
+the **minor** version (`0.3.x` → `0.4.0`); every other release increments the
+**patch** version. From `1.0.0` on, breaking changes increment the major
+version. Breaking changes are always listed with the **Breaking:** category.
+
+Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
+**Removed**, **Fixed**, **Security**, **Docs**, **Tests**.
+
+## [Unreleased]
 
 * **Added:** `--version` prints the installed version and exits; `jsonl_diff.__version__` exposes it to the Python API.
 * **Added:** The `--details` report `meta` now records `"format": "jsonl"` or `"json"`, so a report states which input format its line numbers refer to.
@@ -8,7 +32,7 @@
 * **Added:** Limits guidance: empty inputs, `--where` matching nothing, disk use, and the absence of record-size and memory limits.
 * **Changed:** The `--details` report writes change events as bytes, splicing canonical identities and changed values instead of decoding and re-encoding them; report content is unchanged.
 * **Changed:** Details report lines end with `\n` on every platform; Windows previously wrote `\r\n`.
-* **Changed (breaking):** Importing the module without installing it now raises `PackageNotFoundError`: `__version__` is read from the installed package metadata, so `python -m jsonl_diff` and `python jsonl_diff.py` from a source checkout without installing no longer work; install the package (or run it with `uv run`) first.
+* **Breaking:** Importing the module without installing it now raises `PackageNotFoundError`: `__version__` is read from the installed package metadata, so `python -m jsonl_diff` and `python jsonl_diff.py` from a source checkout without installing no longer work; install the package (or run it with `uv run`) first.
 * **Fixed:** A `null` single-field identity now reports `identity field ... must not be null for a single-field identity` instead of the misleading `must be a non-null scalar`; objects and arrays remain valid identities.
 * **Docs:** Correct the `schema_change` ordering, the "physical line" wording, the context-entry validation claim, and the field-diff reread disk-use wording; remove unreproducible performance figures; align README development commands with CI; document `main(argv)`, the file-like object protocol, per-OS installation, the `spawn` entry-point guard, and the `--schema-diff` output example; reduce README duplication; note `"-"` is CLI-only; clarify the `--where` decimal/`to_string()` wording, the multiprocessing start method, the v0.3.3 temporary-disk note, and `--details` to an invalid target (exit 2).
 * **Docs:** Warn that no timeout, authentication, or decompressed-size limit applies to URL sources; download and validate untrusted URLs first.
@@ -24,15 +48,16 @@
 * **Added:** OpenSSF Scorecard workflow (weekly, on push to `main`, and on branch-protection changes) publishing results to scorecard.dev and code scanning; README and docs gain an OpenSSF Scorecard badge (#45).
 * **Docs:** README and docs gain an OpenSSF Best Practices badge (passing) (#45).
 * **Added:** Each GitHub release attaches a Sigstore-signed CycloneDX SBOM (`jsonl_diff-<version>.cdx.json`) of the runtime dependencies resolved from `uv.lock` (#45).
+* **Docs:** The changelog follows Keep a Changelog: dated release headings, version comparison links, a **Breaking:** category, and a declared Semantic Versioning policy defining the public contract (CLI, machine-readable output, `__all__` API) and how `0.x` releases bump versions (#42).
 * **Docs:** Add a `SECURITY.md` policy (supported versions, private vulnerability reporting, response process, scope) and a README *Security* section linking to it (#33).
 * **Changed:** The release workflow publishes to PyPI with Trusted Publishing (OIDC) instead of an API token, uploading PEP 740 attestations, and signs the wheel and sdist with Sigstore, attaching them and their `.sigstore.json` bundles to the GitHub release; it is split into least-privilege jobs (build, publish, sign, docs) under a read-only top-level token (#32). The installation guide documents how to verify the signatures.
 * **Docs:** Add `CONTRIBUTING.md` (bug reports, development setup, pull-request workflow, and contribution requirements: tests with 100% coverage, Ruff, mypy, docs, changelog), linked from the README (#45).
 
-## v0.3.4
+## [0.3.4] - 2026-11-30
 
 * **Changed:** Update msgspec version to `v0.23.0`
 
-## v0.3.3
+## [0.3.3] - 2026-11-26
 
 * **Changed:** With `format="json"` / `--format json` and field diff, workers stage each record's canonical body while indexing, so patches no longer reparse both arrays or read the sources twice (second pass ~4x faster on 1M records). Temporary disk use grows by about the normalized size of both inputs during `__enter__`, before the result is returned, and a JSON source changed after indexing is no longer detected because it is not reread (#31, [Docs] M7).
 * **Changed:** Update test dependencies `coverage` to 7.17.1 and `pytest` to 9.2.0.
@@ -41,7 +66,7 @@
 * **Docs:** Normalize CHANGELOG formatting.
 * **Removed:** The dead documentation-site URL and unused Zensical/MkDocs/Sphinx setup; project docs remain in `README.md` and `docs/`.
 
-## v0.3.2
+## [0.3.2] - 2026-10-29
 
 * **Added:** `DiffResult.field_summary()` yields per-path `FieldSummary(path, added, removed, replaced)` totals across modified records, ordered by path to match the details report; requires `field_diff=True` (#29).
 * **Fixed:** Reject an empty or whitespace-only `--details` path with exit code `3` instead of completing the comparison without writing the details report.
@@ -54,17 +79,17 @@
 * **Tests:** Expand coverage from 97% to 100%.
 * **Tests:** Make extreme-exponent regressions independent of the Decimal backend's supported range.
 
-## v0.3.1
+## [0.3.1] - 2026-10-28
 
 * **Added:** `--field-diff` (requires `--details`) and `diff(..., field_diff=True)` add an RFC 6902 `patch` to modified changes and per-path `field_summary` records (`Change.patch`, `FieldChange`, `FieldOperation`).
-* **Changed (breaking):** Python API keys return JSON integers as `int` instead of `Decimal`; they compare and hash equal, and details output is unchanged.
+* **Breaking:** Python API keys return JSON integers as `int` instead of `Decimal`; they compare and hash equal, and details output is unchanged.
 
-## v0.2.3
+## [0.2.3] - 2026-10-27
 
 * **Changed:** Refresh `uv.lock` updating dev/docs dependencies. Runtime dependency constraints are unchanged.
 * **Fixed:** Close the input reader when indexing fails mid-stream (e.g. a duplicate key error after the first batch). The open handle kept the staged input locked, so on Windows the temporary workspace could not be removed and `could not remove temporary files` was emitted.
 
-## v0.2.2
+## [0.2.2] - 2026-10-26
 
 * **Added:** Support Python 3.15 in classifiers and CI (lint and coverage).
 * **Added:** Document single-pass indexing for summary, schema diff, and details, including querying the details report afterward (README, details format, Python API).
@@ -76,35 +101,35 @@
 * **Fixed:** Terminate indexing workers on interruption or startup failure before removing the temporary workspace. Report startup failures as `could not start indexing workers` (exit code `2`) instead of `output failed`.
 * **Tests:** Expand coverage from 82% to 98%, adding tests for result lifecycle, cleanup warnings, resource errors, stream staging, ignore paths, `--where` errors, schema flush boundaries, and CLI edge cases.
 
-## v0.2.1
+## [0.2.1] - 2026-10-02
 
 * **Changed:** Speed up incremental JSON array parsing: pass top-level JSON array streams directly to `ijson.items()`, keeping token parsing and item construction in the native `yajl2_c` pipeline, while preserving incremental reads and exact numeric semantics.
 * **Changed:** Always index OLD and NEW in parallel worker processes. File-like inputs and stdin are staged in the temporary workspace so workers and error recovery can reopen them.
-* **Removed (breaking):** Remove the `--max-temp` CLI option and `max_temp` Python API parameter, including workspace accounting and SQLite page limits.
+* **Breaking:** Remove the `--max-temp` CLI option and `max_temp` Python API parameter, including workspace accounting and SQLite page limits.
 * **Changed:** Speed up array number normalization.
 * **Changed:** Speed up identity extraction with precompiled C-level field lookups while preserving missing-field and null-key behavior.
-* **Changed (breaking):** Make `msgspec` a required dependency and the single JSONL decoder and JSON encoder for identities, content, and details, removing optional fallback behavior and recursive Python canonicalization.
-* **Changed (breaking):** Require Python 3.10+, matching `msgspec 0.21.1`.
-* **Changed (breaking):** Identity and content comparison now preserve parsed numeric representation; for example, `1` and `1.0`, or `1.0` and `1.00`, are different.
+* **Breaking:** Make `msgspec` a required dependency and the single JSONL decoder and JSON encoder for identities, content, and details, removing optional fallback behavior and recursive Python canonicalization.
+* **Breaking:** Require Python 3.10+, matching `msgspec 0.21.1`.
+* **Breaking:** Identity and content comparison now preserve parsed numeric representation; for example, `1` and `1.0`, or `1.0` and `1.00`, are different.
 
-## v0.1.5
+## [0.1.5] - 2026-09-29
 
 * **Added:** Allow objects and arrays as identity.
 * **Changed:** Use locked uv modes in CI and CD.
 
-## v0.1.4
+## [0.1.4] - 2026-09-24
 
 * **Added:** `--missing-key {error,null}` and `missing_key=` control how missing identity fields are handled. `error` (default) preserves the prior `InputError` behavior. `null` treats missing fields like explicit `null`: allowed for composite identities.
 * **Added:** Top-level JSON array input with `--format json` and `format="json"`, parsed incrementally with `ijson` through `py-jsonl.open_stream()`. JSONL remains the default format.
 
-## v0.1.3
+## [0.1.3] - 2026-09-24
 
 * **Added:** Optional `msgspec` accelerator (`pip install jsonl-diff[speedups]`, Python 3.10+) for C-based decoding and canonicalization, speeding up large diffs ~2x end-to-end. Falls back to pure Python with identical results, except that the accelerator rejects integer literals longer than CPython's ~4300-digit limit. Superseded in v0.2.1, where `msgspec` became required.
 * **Changed:** Speed up record canonicalization ~4x on large datasets with faster string escaping, serialization, and integral-value hashing. Comparison results and identity/`--details` key notation are unchanged.
 * **Changed:** Speed up the disk-backed SQLite index phase with batched inserts, optimized change-summary queries, and tuned connection settings (~4x faster reads). Duplicate detection and results are unchanged.
 * **Changed:** Duplicate object property names now follow JSON last-wins semantics instead of raising an error, in both `msgspec` and pure-Python parsers.
 
-## v0.1.2
+## [0.1.2] - 2026-09-23
 
 * **Added:** `--schema-diff` and `schema_diff=True` compare disk-backed observed field profiles, reporting added/removed fields and changes in types, nullability, and requiredness. `--schema-ignore` provides independent RFC 6901 exclusions for schema profiling.
 * **Added:** Tolerated duplicate identities are counted per source and exposed as deterministic API and `--details` diagnostics with selected/discarded physical lines and canonical-content equality.
@@ -116,14 +141,29 @@
 * **Fixed:** Links to documentation files referenced from the README file.
 * **Fixed:** Details JSONL writes ordinary counters, line numbers, keys, and field values without forcing scientific notation.
 
-## v0.1.1
+## [0.1.1] - 2026-09-14
 
 * **Added:** `--where` to filter which records participate in the comparison using a JMESPath expression.
 * **Changed:** The tmp SQLite index no longer stores the full canonical content BLOB.
 * **Changed:** A `null` value is now accepted for a component of a composite (multi-field) `--key`.
 * **Changed:** README synthesized into a quick-start-focused overview; detailed reference material moved to `docs/`.
 
-## v0.1.0
+## [0.1.0] - 2026-09-11
 
 * **Added:** Initial commit (MVP).
 * **Added:** README badges.
+
+[Unreleased]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.4...HEAD
+[0.3.4]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.3...v0.3.4
+[0.3.3]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.2...v0.3.3
+[0.3.2]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.1...v0.3.2
+[0.3.1]: https://github.com/rmoralespp/jsonl-diff/compare/v0.2.3...v0.3.1
+[0.2.3]: https://github.com/rmoralespp/jsonl-diff/compare/v0.2.2...v0.2.3
+[0.2.2]: https://github.com/rmoralespp/jsonl-diff/compare/v0.2.1...v0.2.2
+[0.2.1]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.5...v0.2.1
+[0.1.5]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.4...v0.1.5
+[0.1.4]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.3...v0.1.4
+[0.1.3]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.2...v0.1.3
+[0.1.2]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/rmoralespp/jsonl-diff/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/rmoralespp/jsonl-diff/releases/tag/v0.1.0

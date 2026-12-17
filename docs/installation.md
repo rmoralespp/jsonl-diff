@@ -87,7 +87,11 @@ guard. See [Parallel indexing](parallel-indexing.md#application-entry-points).
 `jsonl-diff` is in **beta** (`Development Status :: 4 - Beta`): it is
 feature-complete for its documented scope and covered by tests, but the
 public API and the details-report format may still change before 1.0.
-Breaking changes are always flagged in the [changelog](changes.md).
+The project follows [Semantic Versioning](https://semver.org/): while in `0.x`,
+releases that break the CLI, the machine-readable output, or the public Python
+API increment the minor version (`0.3.x` → `0.4.0`). See the
+[versioning policy](https://github.com/rmoralespp/jsonl-diff/blob/main/CHANGELOG.md#versioning-policy);
+breaking changes are always flagged in the [changelog](changes.md).
 
 ## License
 

@@ -51,8 +51,9 @@ pull request that passes CI.
 - **Imports:** `pymport` must report no unused or missing imports.
 - **Documentation:** update the documentation in `docs/` and the `README.md`
   when behavior, options, or the public API change.
-- **Changelog:** add an entry under *Unreleased* in `CHANGELOG.md`, marking
-  breaking changes explicitly.
+- **Changelog:** add an entry under *Unreleased* in `CHANGELOG.md`, using the
+  **Breaking:** category for any change to the public contract defined in its
+  [versioning policy](CHANGELOG.md#versioning-policy).
 - **Scope:** keep pull requests focused on a single change.
 
 Run the same checks as CI before pushing:
