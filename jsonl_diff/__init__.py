@@ -17,7 +17,7 @@ from enum import Enum
 from importlib.metadata import version as _package_version
 from json.encoder import encode_basestring_ascii
 from operator import itemgetter
-from typing import Any, Callable, Dict, Iterable, Iterator, Optional, Sequence, Tuple, Union
+from typing import Any, Callable, Dict, Generator, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
 import ijson
 import jmespath
@@ -433,7 +433,9 @@ def _field_operations(
     depth first, so any depth accepted while indexing is also accepted here.
     """
     old_members, new_members = members(old), members(new)
-    stack = [("", old_members, new_members, _field_keys(old_members, new_members))]
+    stack: List[Tuple[str, Dict[str, msgspec.Raw], Dict[str, msgspec.Raw], Iterator[str]]] = [
+        ("", old_members, new_members, _field_keys(old_members, new_members)),
+    ]
     while stack:
         path, old_object, new_object, keys = stack[-1]
         for key in keys:
@@ -446,8 +448,8 @@ def _field_operations(
             elif after is None:
                 yield FieldOperation.REMOVE, _pointer_child(path, key), before, None
             elif memoryview(before)[0] == _OBJECT_START and memoryview(after)[0] == _OBJECT_START:
-                before, after = members(before), members(after)
-                stack.append((_pointer_child(path, key), before, after, _field_keys(before, after)))
+                old_child, new_child = members(before), members(after)
+                stack.append((_pointer_child(path, key), old_child, new_child, _field_keys(old_child, new_child)))
                 break
             else:
                 yield FieldOperation.REPLACE, _pointer_child(path, key), before, after
@@ -471,14 +473,18 @@ def _field_patch_json(old: bytes, new: bytes, count: Callable[[FieldOperation, s
     operations whose members follow the canonical (sorted) key order.
     """
     parts = []
+    # `msgspec.Raw` supports the buffer protocol that `%b` accepts, but its stubs do not say so.
     for op, path, before, after in _field_operations(old, new):
         count(op, path)
         if op is FieldOperation.ADD:
-            parts.append(b'{"op":"add","path":%b,"value":%b}' % (_canonical(path), after))
+            parts.append(b'{"op":"add","path":%b,"value":%b}' % (_canonical(path), after))  # type: ignore[str-format]
         elif op is FieldOperation.REMOVE:
-            parts.append(b'{"old":%b,"op":"remove","path":%b}' % (before, _canonical(path)))
+            parts.append(b'{"old":%b,"op":"remove","path":%b}' % (before, _canonical(path)))  # type: ignore[str-format]
         else:
-            parts.append(b'{"old":%b,"op":"replace","path":%b,"value":%b}' % (before, _canonical(path), after))
+            parts.append(
+                b'{"old":%b,"op":"replace","path":%b,"value":%b}'
+                % (before, _canonical(path), after),  # type: ignore[str-format]
+            )
     return b"[" + b",".join(parts) + b"]"
 
 
@@ -550,7 +556,7 @@ def _parse_pointer(pointer: str) -> Tuple[str, ...]:
 
 
 def _ignore_tree(paths: Sequence[str], keys: Sequence[str]) -> Dict[str, Any]:
-    tree = dict()
+    tree: Dict[Any, Any] = dict()
     for pointer in paths:
         tokens = _parse_pointer(pointer)
         if len(tokens) == 1 and tokens[0] in keys:
@@ -609,7 +615,7 @@ def _identity(
 class _WhereParser(jmespath.parser.Parser):
     """Parse numeric literals exactly without changing JMESPath's shared cache."""
 
-    _CACHE = {}
+    _CACHE: Dict[str, Any] = {}
 
     def _parse(self, expression):
         self._source = expression
@@ -787,7 +793,7 @@ class _FieldCounter:
 
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._connection = connection
-        self._pending = {}
+        self._pending: Dict[str, List[int]] = {}
         with _sqlite_resource("could not write the temporary index"):
             connection.execute(
                 """
@@ -838,7 +844,7 @@ class _BodyStager:
 
     def __init__(self, stream: Any):
         self._stream = stream
-        self._pending = []
+        self._pending: List[bytes] = []
         self._pending_bytes = 0
 
     def add(self, canonical: bytes) -> None:
@@ -870,7 +876,7 @@ def _close_quietly(stream: Any) -> None:
         stream.close()
 
 
-def _staged_bodies(path: str) -> Iterator[bytes]:
+def _staged_bodies(path: str) -> Generator[bytes, None, None]:
     try:
         with open(path, "rb") as stream:
             for line in stream:
@@ -918,7 +924,7 @@ def _records(
     on_error: Any,
     input_format: str,
     decode: Callable[[str], Any] = _INPUT_DECODER.decode,
-) -> Iterator[Any]:
+) -> Generator[Any, None, None]:
     """Iterate source records; `decode` applies to JSONL lines only, arrays arrive decoded."""
     if input_format == "json":
         yield from _array_records(source)
@@ -1020,13 +1026,16 @@ class DiffResult:
         self._identity_getter = itemgetter(*config.key)
         self._identity_is_composite = len(config.key) > 1
         self._where = config.where_expression  # Compiled during configuration validation and reused for every record.
-        self._workspace = None
-        self._connection = None
-        self._summary_value = None
+        # The workspace and connection exist only while the context is entered
+        # (`None` before `__enter__` and after `close()`); every method that
+        # uses them runs inside that window, so they are typed as present.
+        self._workspace: tempfile.TemporaryDirectory[str] = None  # type: ignore[assignment]
+        self._connection: sqlite3.Connection = None  # type: ignore[assignment]
+        self._summary_value: Optional[Summary] = None
         self._field_counts_ready = False
-        self._field_counter = None
-        self._sources = None
-        self._body_paths = None
+        self._field_counter: Optional[_FieldCounter] = None
+        self._sources: List[str] = []
+        self._body_paths: Optional[List[str]] = None
         self._started = False
 
     def _open_workspace(self) -> None:
@@ -1209,7 +1218,8 @@ class DiffResult:
             count = counter.count
         for identity, old_line, new_line, bodies in self._change_rows():
             if old_line is None:
-                yield b'{"key":%b,"new_line":%d,"op":"added","type":"change"}' % (identity, new_line)
+                # An added row always has a NEW line.
+                yield b'{"key":%b,"new_line":%d,"op":"added","type":"change"}' % (identity, new_line)  # type: ignore[str-format]
             elif new_line is None:
                 yield b'{"key":%b,"old_line":%d,"op":"deleted","type":"change"}' % (identity, old_line)
             elif bodies is None:
@@ -1285,7 +1295,9 @@ class DiffResult:
                 if new_profile is None
                 else (old_profile.path > new_profile.path) - (old_profile.path < new_profile.path)
             )
+            changes: Tuple[SchemaChange, ...]
             if comparison < 0:
+                assert old_profile is not None
                 changes = (
                     SchemaChange(
                         SchemaChangeOperation.FIELD_REMOVED,
@@ -1296,6 +1308,7 @@ class DiffResult:
                 )
                 old_profile = next(old_profiles, None)
             elif comparison > 0:
+                assert new_profile is not None
                 changes = (
                     SchemaChange(
                         SchemaChangeOperation.FIELD_ADDED,
@@ -1306,6 +1319,8 @@ class DiffResult:
                 )
                 new_profile = next(new_profiles, None)
             else:
+                assert old_profile is not None
+                assert new_profile is not None
                 changes = tuple(self._changed_schema_dimensions(old_profile, new_profile))
                 old_profile = next(old_profiles, None)
                 new_profile = next(new_profiles, None)
@@ -1482,9 +1497,9 @@ class DiffResult:
         stager: Optional[_BodyStager] = None,
     ):
         cursor = self._connection.cursor()
-        schema_fields = {}
-        schema_objects = {}
-        pending = []
+        schema_fields: Dict[Tuple[str, str], Any] = {}
+        schema_objects: Dict[str, int] = {}
+        pending: List[Tuple[int, bytes, int, int, bytes]] = []
         for line, record in enumerate(records, start=1):
             if not isinstance(record, dict):
                 raise InputError("each record must be a JSON object", source, line)
@@ -1650,13 +1665,13 @@ class DiffResult:
 
     def _read_source(
         self,
-        read: Callable[[Callable[[int, Exception], None]], Iterator[Any]],
+        read: Callable[[Callable[[int, Exception], None]], Generator[Any, None, None]],
         consume: Callable[[Iterator[Any]], None],
         name: str,
         sqlite_message: str,
     ) -> None:
         """Consume a source in one transaction, mapping failures to public errors."""
-        error_line = [None]
+        error_line: List[Optional[int]] = [None]
 
         def on_error(line: int, error: Exception):
             error_line[0] = line
@@ -1892,7 +1907,7 @@ class DiffResult:
                 )
                 """,
             )
-        if not self._summary_value.modified:
+        if not self._require_summary().modified:
             return
         with _sqlite_resource(message):
             self._connection.execute(_FIELD_LINES_QUERY)
@@ -1906,7 +1921,7 @@ class DiffResult:
         name = _SIDE_NAMES[side]
         staged = None if self._body_paths is None else self._body_paths[side]
 
-        def read(on_error: Callable[[int, Exception], None]) -> Iterator[Any]:
+        def read(on_error: Callable[[int, Exception], None]) -> Generator[Any, None, None]:
             if staged is not None:
                 # Staged lines are already canonical bodies.
                 return _staged_bodies(staged)
@@ -2064,7 +2079,7 @@ def _schema_profile_dict(profile: SchemaFieldProfile) -> Dict[str, Any]:
 
 
 def _schema_change_dict(change: SchemaChange) -> Dict[str, Any]:
-    result = {
+    result: Dict[str, Any] = {
         "type": "schema_change",
         "op": change.operation.value,
         "path": change.path,

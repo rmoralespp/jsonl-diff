@@ -17,6 +17,8 @@
 * **Added:** `Development Status :: 4 - Beta` classifier and a `Documentation` project URL (#38).
 * **Docs:** Publish the documentation site at <https://rmoralespp.github.io/jsonl-diff/>, built from `docs/` with Zensical (`doc` dependency group, `zensical.toml`) and deployed to GitHub Pages on release; add Home, Installation, CLI reference, and Changelog pages (#38).
 * **Docs:** Slim the README to an overview (install, quick start, Python API, scope, license) linking to the documentation site; the full CLI reference and exit codes move to `docs/cli.md`, the sources and compression table to `docs/architecture.md`, and the troubleshooting table is removed (#38).
+* **Added:** The distribution ships a `py.typed` marker (PEP 561), so type checkers use the package annotations; `jsonl_diff` is now a package (`jsonl_diff/__init__.py`) instead of a single-file module, since PEP 561 does not cover single-file modules. Imports are unchanged (#40).
+* **Changed:** mypy (non-strict, configured in `pyproject.toml`) runs in CI on the primary Python version alongside Ruff; internal annotations were completed so it passes (#40).
 
 ## v0.3.4
 

@@ -39,6 +39,9 @@ jobs:
       - name: Run pymport
         if: env.PRIMARY == 'true'
         run: uv run pymport .
+      - name: Run mypy
+        if: env.PRIMARY == 'true'
+        run: uv run mypy
 
       - name: Run tests
         if: env.PRIMARY != 'true'

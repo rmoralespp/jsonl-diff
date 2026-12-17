@@ -6,6 +6,10 @@ Full reference for `diff()`, `DiffResult`, result models, the exception
 hierarchy, and the `main()` command-line entry point. See the
 [overview](index.md#quick-start) for a quick-start example.
 
+The public API is annotated and the package ships a `py.typed` marker
+([PEP 561](https://peps.python.org/pep-0561/)), so type checkers such as mypy
+and pyright use its annotations directly.
+
 ## Comparing sources
 
 ```python

@@ -39,7 +39,10 @@ dependencies = [
 jsonl-diff = "jsonl_diff:main"
 
 [tool.setuptools]
-py-modules = ["jsonl_diff"]
+packages = ["jsonl_diff"]
+
+[tool.setuptools.package-data]
+jsonl_diff = ["py.typed"]
 
 [dependency-groups]
 doc = [
@@ -53,7 +56,9 @@ test = [
 ]
 lint = [
     "ruff",
-    "pymport"
+    "pymport",
+    "mypy",
+    "types-jmespath",
 ]
 
 [project.urls]
@@ -77,6 +82,18 @@ show_missing = true
 exclude_also = [
   "if __name__ == .__main__.",
 ]
+
+[tool.mypy]
+files = ["jsonl_diff"]
+python_version = "3.10"
+strict = false
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+[[tool.mypy.overrides]]
+# Runtime dependencies without type information (no stubs or `py.typed`).
+module = ["ijson", "ijson.*", "jsonl"]
+ignore_missing_imports = true
 
 [tool.black]
 line-length = 120

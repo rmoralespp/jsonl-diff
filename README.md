@@ -46,8 +46,7 @@ Requires **Python 3.10+**.
 pip install jsonl-diff
 ```
 
-See [Installation](https://rmoralespp.github.io/jsonl-diff/installation/) for
-uv, Windows, upgrading, and the project status.
+See [Installation](https://rmoralespp.github.io/jsonl-diff/installation/) for more information.
 
 ## Quick start
 
@@ -95,10 +94,8 @@ jsonl-diff old.jsonl new.jsonl --key id --details changes.jsonl --field-diff
 jsonl-diff old.json.gz new.json.xz --key id --format json
 ```
 
-Exit code `0` means no differences, `1` differences, `2` an input or runtime
-failure, and `3` invalid usage. See the
-[CLI reference](https://rmoralespp.github.io/jsonl-diff/cli/) for every option,
-common workflows, and exit codes.
+Exit code `0` means no differences, `1` differences, `2` an input or runtime failure, and `3` invalid usage. 
+See the [CLI reference](https://rmoralespp.github.io/jsonl-diff/cli/) for every option, common workflows, and exit codes.
 
 ## Python API
 
@@ -151,17 +148,11 @@ Full documentation: **<https://rmoralespp.github.io/jsonl-diff/>**
 ```bash
 uv sync --locked --group test --group lint --group doc
 uv run ruff check --quiet --output-format=concise
+uv run mypy
 uv run pytest tests/ --cov=jsonl_diff
 uv run zensical serve   # preview the documentation site
 ```
 
-Run through `uv run` (or install the package first): `__version__` is read
-from the installed package metadata, so importing the module from an
-uninstalled source checkout fails.
-
 ## License
 
-[MIT](https://github.com/rmoralespp/jsonl-diff/blob/main/LICENSE) © 2026
-Rolando Morales Perez. See the
-[Installation guide](https://rmoralespp.github.io/jsonl-diff/installation/#license)
-for a summary.
+See the [License File](https://github.com/rmoralespp/jsonl-diff/blob/main/LICENSE).
