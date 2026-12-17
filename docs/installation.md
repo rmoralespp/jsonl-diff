@@ -69,6 +69,11 @@ python -m sigstore verify github --repository rmoralespp/jsonl-diff \
     jsonl_diff-<version>-py3-none-any.whl
 ```
 
+Each GitHub release also attaches a [CycloneDX](https://cyclonedx.org/) SBOM
+(`jsonl_diff-<version>.cdx.json`, signed the same way) listing the runtime
+dependencies, with their versions and licenses, that the release was built
+and tested with.
+
 ## Windows and macOS: protect your entry point
 
 On Windows and macOS the default multiprocessing start method is `spawn`, so
