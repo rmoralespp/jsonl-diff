@@ -9,6 +9,8 @@ from decimal import DecimalException
 from operator import itemgetter
 from typing import Any, Callable, Dict, Generator, Iterable, Iterator, List, Optional, Sequence, Tuple, Union
 
+# Batching limits are read as `_storage.<NAME>` so they have a single binding.
+from . import _storage
 from ._encoding import _INPUT_DECODER, _canonical, utf8
 from ._models import (
     Change,
@@ -37,12 +39,9 @@ from ._storage import (
     _CHANGE_QUERIES,
     _FIELD_BODIES_INSERT,
     _FIELD_BODIES_QUERY,
-    _FIELD_BODY_BATCH_BYTES,
     _FIELD_COUNTS_QUERY,
     _FIELD_LINES_QUERY,
-    _INSERT_BATCH,
     _READ_ERRORS,
-    _SCHEMA_FLUSH_INTERVAL,
     _SIDE_LINES_QUERIES,
     _SIDE_NAMES,
     _BodyStager,
@@ -646,7 +645,7 @@ class DiffResult:
                 if not matched:
                     if stager is not None:
                         stager.add(b"")
-                    if self.config.schema_diff and line % _SCHEMA_FLUSH_INTERVAL == 0:
+                    if self.config.schema_diff and line % _storage._SCHEMA_FLUSH_INTERVAL == 0:
                         if pending:
                             self._flush_record_batch(cursor, pending, source)
                         self._flush_schema_profile(
@@ -679,14 +678,14 @@ class DiffResult:
             values = (side, identity, line, length, digest)
             if self.config.duplicates == DuplicatePolicy.ERROR:
                 pending.append(values)
-                if len(pending) >= _INSERT_BATCH:
+                if len(pending) >= _storage._INSERT_BATCH:
                     self._flush_record_batch(cursor, pending, source)
             else:
                 try:
                     self._insert_tolerated_record(cursor, values)
                 except sqlite3.DatabaseError as error:
                     raise ResourceError("could not write the temporary index") from error
-            if self.config.schema_diff and line % _SCHEMA_FLUSH_INTERVAL == 0:
+            if self.config.schema_diff and line % _storage._SCHEMA_FLUSH_INTERVAL == 0:
                 if pending:
                     self._flush_record_batch(cursor, pending, source)
                 self._flush_schema_profile(cursor, side, schema_fields, schema_objects)
@@ -1096,7 +1095,7 @@ class DiffResult:
                 raise InputError("source changed during comparison", name, line)
             pending.append((side, target[1], canonical))
             pending_bytes += len(canonical)
-            if len(pending) >= _INSERT_BATCH or pending_bytes >= _FIELD_BODY_BATCH_BYTES:
+            if len(pending) >= _storage._INSERT_BATCH or pending_bytes >= _storage._FIELD_BODY_BATCH_BYTES:
                 cursor.executemany(_FIELD_BODIES_INSERT, pending)
                 pending.clear()
                 pending_bytes = 0

@@ -7,7 +7,7 @@ from decimal import Decimal
 import pytest
 
 import jsonl_diff
-from jsonl_diff import FieldOperation, _cli, _result, _storage, diff, main
+from jsonl_diff import FieldOperation, _cli, _storage, diff, main
 
 
 class _BrokenOutput:
@@ -756,7 +756,6 @@ class TestDetailsOutput:
     def test_field_summaries_spilled_to_disk_keep_totals_and_path_order(self, write_jsonl, tmp_path, monkeypatch):
         # Arrange: tiny batches force repeated SQLite merges of the same path.
         monkeypatch.setattr(_storage, "_INSERT_BATCH", 2)
-        monkeypatch.setattr(_result, "_INSERT_BATCH", 2)
         names = ["a", "b", "\u00e9", "\uff21", "\U0001f600"]
         old = write_jsonl("old.jsonl", [{"id": 1, "m": dict.fromkeys(names, 1)}, {"id": 2, "m": {"a": 1}}])
         new = write_jsonl("new.jsonl", [{"id": 1, "m": dict.fromkeys(names, 2)}, {"id": 2, "m": {"a": 2, "z": 1}}])

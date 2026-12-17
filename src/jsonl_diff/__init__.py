@@ -1,7 +1,5 @@
 """Strict, disk-backed reconciliation of JSON Lines datasets."""
 
-from types import FunctionType
-
 from ._cli import main  # noqa: F401
 from ._models import (  # noqa: F401
     Change,
@@ -58,10 +56,3 @@ __all__ = [
     "diff",
     "main",
 ]
-
-# Present the public API under its import path in reprs, tracebacks, and pickles.
-for _name in __all__:
-    _obj = globals()[_name]
-    if isinstance(_obj, (type, FunctionType)):
-        _obj.__module__ = __name__
-del _name, _obj
