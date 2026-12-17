@@ -24,6 +24,7 @@
 * **Added:** OpenSSF Scorecard workflow (weekly, on push to `main`, and on branch-protection changes) publishing results to scorecard.dev and code scanning; README and docs gain an OpenSSF Scorecard badge (#45).
 * **Docs:** Add a `SECURITY.md` policy (supported versions, private vulnerability reporting, response process, scope) and a README *Security* section linking to it (#33).
 * **Changed:** The release workflow publishes to PyPI with Trusted Publishing (OIDC) instead of an API token, uploading PEP 740 attestations, and signs the wheel and sdist with Sigstore, attaching them and their `.sigstore.json` bundles to the GitHub release; it is split into least-privilege jobs (build, publish, sign, docs) under a read-only top-level token (#32). The installation guide documents how to verify the signatures.
+* **Docs:** Add `CONTRIBUTING.md` (bug reports, development setup, pull-request workflow, and contribution requirements: tests with 100% coverage, Ruff, mypy, docs, changelog), linked from the README (#45).
 
 ## v0.3.4
 

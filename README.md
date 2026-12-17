@@ -146,6 +146,9 @@ Full documentation: **<https://rmoralespp.github.io/jsonl-diff/>**
 
 ## Development
 
+See [CONTRIBUTING.md](https://github.com/rmoralespp/jsonl-diff/blob/main/CONTRIBUTING.md)
+for how to report bugs, propose changes, and the requirements for pull requests.
+
 ```bash
 uv sync --locked --group test --group lint --group doc
 uv run ruff check --quiet --output-format=concise
