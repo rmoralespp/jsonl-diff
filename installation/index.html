@@ -876,6 +876,10 @@ a downloaded distribution was built by this repository's release workflow:</p>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>python<span class="w"> </span>-m<span class="w"> </span>sigstore<span class="w"> </span>verify<span class="w"> </span>github<span class="w"> </span>--repository<span class="w"> </span>rmoralespp/jsonl-diff<span class="w"> </span><span class="se">\</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">    </span>jsonl_diff-&lt;version&gt;-py3-none-any.whl
 </span></code></pre></div>
+<p>Each GitHub release also attaches a <a href="https://cyclonedx.org/">CycloneDX</a> SBOM
+(<code>jsonl_diff-&lt;version&gt;.cdx.json</code>, signed the same way) listing the runtime
+dependencies, with their versions and licenses, that the release was built
+and tested with.</p>
 <h2 id="windows-and-macos-protect-your-entry-point">Windows and macOS: protect your entry point<a class="headerlink" href="#windows-and-macos-protect-your-entry-point" title="Permanent link">&para;</a></h2>
 <p>On Windows and macOS the default multiprocessing start method is <code>spawn</code>, so
 application code that starts a comparison must live behind the
