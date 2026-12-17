@@ -54,6 +54,21 @@ import jsonl_diff
 print(jsonl_diff.__version__)
 ```
 
+### Verify release signatures
+
+Releases after v0.3.4 are published to PyPI with
+[Trusted Publishing](https://docs.pypi.org/trusted-publishers/) and
+[PEP 740 attestations](https://docs.pypi.org/attestations/), and every
+GitHub release attaches the wheel and sdist with their
+[Sigstore](https://www.sigstore.dev/) signatures (`*.sigstore.json`). To check
+a downloaded distribution was built by this repository's release workflow:
+
+```bash
+python -m pip install sigstore
+python -m sigstore verify github --repository rmoralespp/jsonl-diff \
+    jsonl_diff-<version>-py3-none-any.whl
+```
+
 ## Windows and macOS: protect your entry point
 
 On Windows and macOS the default multiprocessing start method is `spawn`, so
