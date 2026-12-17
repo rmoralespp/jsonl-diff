@@ -26,6 +26,8 @@ Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-17
+
 * **Added:** `--version` prints the installed version and exits; `jsonl_diff.__version__` exposes it to the Python API.
 * **Added:** The `--details` report `meta` now records `"format": "jsonl"` or `"json"`, so a report states which input format its line numbers refer to.
 * **Added:** `jsonl_diff.__all__` defines the public API surface (`diff`, `main`, result models, enums, exceptions, `DiffConfig`, `__version__`).
@@ -156,7 +158,8 @@ Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
 * **Added:** Initial commit (MVP).
 * **Added:** README badges.
 
-[Unreleased]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.4...HEAD
+[Unreleased]: https://github.com/rmoralespp/jsonl-diff/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.4...v0.4.0
 [0.3.4]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/rmoralespp/jsonl-diff/compare/v0.3.1...v0.3.2

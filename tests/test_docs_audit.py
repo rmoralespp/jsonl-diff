@@ -77,8 +77,8 @@ class TestVersion:
     """G1 (#54): the installed version is exposed as __version__ and --version."""
 
     def test_module_version_matches_package_version(self):
-        # Assert: pyproject.toml declares 0.3.4.
-        assert jsonl_diff.__version__ == "0.3.4"
+        # Assert: pyproject.toml declares 0.4.0.
+        assert jsonl_diff.__version__ == "0.4.0"
 
     def test_version_flag_prints_version_and_exits_zero(self, capsys):
         # Act
@@ -88,7 +88,7 @@ class TestVersion:
 
         # Assert
         assert captured_exit.value.code == 0
-        assert "jsonl-diff 0.3.4" in captured.out
+        assert "jsonl-diff 0.4.0" in captured.out
 
     def test_python_dash_m_runs_the_cli(self, monkeypatch, capsys):
         # Arrange
@@ -101,7 +101,7 @@ class TestVersion:
 
         # Assert
         assert captured_exit.value.code == 0
-        assert "jsonl-diff 0.3.4" in captured.out
+        assert "jsonl-diff 0.4.0" in captured.out
 
 
 class TestDetailsMetaFormat:
