@@ -144,6 +144,8 @@ Full documentation: **<https://rmoralespp.github.io/jsonl-diff/>**
 - [Architecture](https://rmoralespp.github.io/jsonl-diff/architecture/)
 - [Parallel indexing](https://rmoralespp.github.io/jsonl-diff/parallel-indexing/)
 - [Python API](https://rmoralespp.github.io/jsonl-diff/python-api/)
+- [Changelog](https://github.com/rmoralespp/jsonl-diff/blob/main/CHANGELOG.md)
+- Questions and bug reports: [GitHub issues](https://github.com/rmoralespp/jsonl-diff/issues)
 
 ## Development
 
