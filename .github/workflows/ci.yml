@@ -6,22 +6,33 @@ on:
   pull_request:
     branches:
       - main
+  # Weekly run to catch breakage from new dependency or runner releases.
+  schedule:
+    - cron: '0 5 * * 1'
 
 permissions:
   contents: read
 
 jobs:
   test-matrix:
-    name: tests (Python ${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    name: tests (${{ matrix.os }}, Python ${{ matrix.python-version }})
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
+        os: [ubuntu-latest]
         python-version: ['3.10', '3.11', '3.12', '3.13', '3.14', '3.15']
+        # Windows and macOS use the `spawn` start method and have their own
+        # file-handle and line-ending behavior; test them on the newest version.
+        include:
+          - os: windows-latest
+            python-version: '3.15'
+          - os: macos-latest
+            python-version: '3.15'
     env:
       UV_PYTHON: ${{ matrix.python-version }}
-      # Lint and coverage run once, on the newest supported version.
-      PRIMARY: ${{ matrix.python-version == '3.15' }}
+      # Lint and coverage run once, on Linux with the newest supported version.
+      PRIMARY: ${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.15' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
