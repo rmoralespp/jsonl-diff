@@ -1,0 +1,1057 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Compare large JSONL, NDJSON, and top-level JSON arrays by record identity without loading them into memory.">
+      
+      
+      
+        <link rel="canonical" href="https://rmoralespp.github.io/jsonl-diff/python-api/">
+      
+      
+      
+      
+        <link rel="prev" href="../parallel-indexing/">
+      
+      
+        <link rel="next" href="../changes/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Python API - jsonl-diff</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="jsonl-diff" class="md-header__button md-logo" aria-label="jsonl-diff" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            jsonl-diff
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Python API
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/rmoralespp/jsonl-diff" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rmoralespp/jsonl-diff
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="jsonl-diff" class="md-nav__button md-logo" aria-label="jsonl-diff" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    jsonl-diff
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rmoralespp/jsonl-diff" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rmoralespp/jsonl-diff
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparison-semantics/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comparison semantics
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../details-format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Details format
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallel-indexing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel indexing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python API
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python API
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Comparing sources
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line-entry-point-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command-line entry point (<code>main</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-object-diffconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration object (<code>DiffConfig</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#comparing-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Comparing sources
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#command-line-entry-point-main" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Command-line entry point (<code>main</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#result-models" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Result models
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#configuration-object-diffconfig" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Configuration object (<code>DiffConfig</code>)
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#api-errors" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        API errors
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="python-api-reference">Python API reference<a class="headerlink" href="#python-api-reference" title="Permanent link">&para;</a></h1>
+<p><a href="../">← Back to overview</a></p>
+<p>Full reference for <code>diff()</code>, <code>DiffResult</code>, result models, the exception
+hierarchy, and the <code>main()</code> command-line entry point. See the
+<a href="../#quick-start">overview</a> for a quick-start example.</p>
+<p>The public API is annotated and the package ships a <code>py.typed</code> marker
+(<a href="https://peps.python.org/pep-0561/">PEP 561</a>), so type checkers such as mypy
+and pyright use its annotations directly.</p>
+<h2 id="comparing-sources">Comparing sources<a class="headerlink" href="#comparing-sources" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-0-1"><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">jsonl_diff</span><span class="w"> </span><span class="kn">import</span> <span class="n">ChangeOperation</span><span class="p">,</span> <span class="n">diff</span>
+</span><span id="__span-0-2"><a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+</span><span id="__span-0-3"><a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span>
+</span><span id="__span-0-4"><a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>        <span class="s2">"old.jsonl.gz"</span><span class="p">,</span>
+</span><span id="__span-0-5"><a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>        <span class="s2">"new.jsonl.gz"</span><span class="p">,</span>
+</span><span id="__span-0-6"><a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="n">key</span><span class="o">=</span><span class="p">(</span><span class="s2">"country"</span><span class="p">,</span> <span class="s2">"customerId"</span><span class="p">),</span>
+</span><span id="__span-0-7"><a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="n">ignore</span><span class="o">=</span><span class="p">(</span><span class="s2">"/updated_at"</span><span class="p">,),</span>
+</span><span id="__span-0-8"><a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="n">where</span><span class="o">=</span><span class="s2">"country == `</span><span class="se">\"</span><span class="s2">ES</span><span class="se">\"</span><span class="s2">`"</span><span class="p">,</span>
+</span><span id="__span-0-9"><a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="n">duplicates</span><span class="o">=</span><span class="s2">"error"</span><span class="p">,</span>
+</span><span id="__span-0-10"><a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="n">schema_diff</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-11"><a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>        <span class="n">schema_ignore</span><span class="o">=</span><span class="p">(</span><span class="s2">"/metadata"</span><span class="p">,),</span>
+</span><span id="__span-0-12"><a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>        <span class="nb">format</span><span class="o">=</span><span class="s2">"jsonl"</span><span class="p">,</span>
+</span><span id="__span-0-13"><a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>        <span class="n">field_diff</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+</span><span id="__span-0-14"><a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-0-15"><a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">summary</span><span class="p">)</span>
+</span><span id="__span-0-16"><a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+</span><span id="__span-0-17"><a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">changes</span><span class="p">(</span><span class="n">ChangeOperation</span><span class="o">.</span><span class="n">MODIFIED</span><span class="p">):</span>
+</span><span id="__span-0-18"><a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">old_line</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">new_line</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">patch</span><span class="p">)</span>
+</span><span id="__span-0-19"><a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>
+</span><span id="__span-0-20"><a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">schema_changes</span><span class="p">():</span>
+</span><span id="__span-0-21"><a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">operation</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">path</span><span class="p">)</span>
+</span></code></pre></div>
+<p>The callable signature is:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-1-1"><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">typing</span><span class="w"> </span><span class="kn">import</span> <span class="n">Any</span><span class="p">,</span> <span class="n">Optional</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">,</span> <span class="n">Union</span>
+</span><span id="__span-1-2"><a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+</span><span id="__span-1-3"><a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">jsonl_diff</span><span class="w"> </span><span class="kn">import</span> <span class="n">DiffResult</span><span class="p">,</span> <span class="n">DuplicatePolicy</span><span class="p">,</span> <span class="n">MissingKeyPolicy</span>
+</span><span id="__span-1-4"><a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+</span><span id="__span-1-5"><a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+</span><span id="__span-1-6"><a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="k">def</span><span class="w"> </span><span class="nf">diff</span><span class="p">(</span>
+</span><span id="__span-1-7"><a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>        <span class="n">old</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span id="__span-1-8"><a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>        <span class="n">new</span><span class="p">:</span> <span class="n">Any</span><span class="p">,</span>
+</span><span id="__span-1-9"><a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>        <span class="o">*</span><span class="p">,</span>
+</span><span id="__span-1-10"><a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>        <span class="n">key</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]],</span>
+</span><span id="__span-1-11"><a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>        <span class="n">ignore</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-1-12"><a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>        <span class="n">where</span><span class="p">:</span> <span class="n">Optional</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+</span><span id="__span-1-13"><a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a>        <span class="n">duplicates</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">DuplicatePolicy</span><span class="p">]</span> <span class="o">=</span> <span class="n">DuplicatePolicy</span><span class="o">.</span><span class="n">ERROR</span><span class="p">,</span>
+</span><span id="__span-1-14"><a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>        <span class="n">missing_key</span><span class="p">:</span> <span class="n">Union</span><span class="p">[</span><span class="nb">str</span><span class="p">,</span> <span class="n">MissingKeyPolicy</span><span class="p">]</span> <span class="o">=</span> <span class="n">MissingKeyPolicy</span><span class="o">.</span><span class="n">ERROR</span><span class="p">,</span>
+</span><span id="__span-1-15"><a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>        <span class="n">schema_diff</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-1-16"><a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>        <span class="n">schema_ignore</span><span class="p">:</span> <span class="n">Sequence</span><span class="p">[</span><span class="nb">str</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+</span><span id="__span-1-17"><a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a>        <span class="nb">format</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"jsonl"</span><span class="p">,</span>
+</span><span id="__span-1-18"><a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>        <span class="n">field_diff</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+</span><span id="__span-1-19"><a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">DiffResult</span><span class="p">:</span>
+</span><span id="__span-1-20"><a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="o">...</span>
+</span></code></pre></div>
+<p>Parameters:</p>
+<ul>
+<li><code>old</code>, <code>new</code>: path (<code>str</code>/<code>os.PathLike</code>), <code>file://</code> or HTTP/HTTPS URL, or a
+  file-like object. A file-like object may be binary or text; it is read in
+  1 MiB chunks and need not be seekable. Text is encoded as UTF-8; read
+  errors raise <code>InputError</code>.</li>
+<li><code>key</code>: identity field name, or a sequence of names for a composite identity.</li>
+<li><code>ignore</code>: RFC 6901 pointers excluded from content comparison.</li>
+<li><code>where</code>: JMESPath expression selecting the participating records.</li>
+<li><code>duplicates</code>: <code>DuplicatePolicy</code> or its value; <code>"error"</code> (default) rejects
+  duplicates, <code>"first"</code>/<code>"last"</code> keep that occurrence.</li>
+<li><code>missing_key</code>: <code>MissingKeyPolicy</code> or its value; <code>"error"</code> (default) rejects
+  absent identity fields, <code>"null"</code> treats them as <code>null</code>.</li>
+<li><code>schema_diff</code>: compare observed fields, types, nullability, and requiredness.</li>
+<li><code>schema_ignore</code>: RFC 6901 pointers excluded from schema profiling; requires
+  <code>schema_diff=True</code>.</li>
+<li><code>format</code>: <code>"jsonl"</code> (default) or <code>"json"</code> for one top-level array.</li>
+<li><code>field_diff</code>: compute RFC 6902 patches for modified records.</li>
+</ul>
+<p><code>diff()</code> creates a comparison session without opening either source. Entering
+its context fully reads, indexes, and validates both sources before exposing
+the result. <code>DiffResult.changes()</code> is then a lazy iterator over the disk-backed
+result rather than a list held in memory.</p>
+<p>Entering the context indexes OLD and NEW in separate worker processes, so code
+that starts a comparison must sit behind an <code>if __name__ == "__main__":</code> guard.
+See <a href="../parallel-indexing/#application-entry-points">Parallel indexing → Application entry points</a>.</p>
+<p><code>format="jsonl"</code> (the default) reads one JSON object per line. Use
+<code>format="json"</code> for sources containing one top-level JSON array; its elements
+are parsed incrementally with <code>ijson</code>, and reported locations are one-based
+element ordinals instead of physical lines. Both formats support the same
+sources.</p>
+<p>Using <code>DiffResult</code> as a context manager is required: it owns the temporary
+resources and removes its private workspace on exit. A result cannot be entered
+more than once. Its summary remains available after closing; iterating changes
+requires the context to remain open.</p>
+<p>All queries inside one context reuse the same index, so <code>summary</code>, <code>changes()</code>,
+<code>schema_changes()</code>, <code>field_summary()</code>, and <code>duplicates()</code> can be called any
+number of times without reading the sources again. Prefer one context over
+several <code>diff()</code> calls, since each new context indexes both sources from
+scratch.</p>
+<h2 id="command-line-entry-point-main">Command-line entry point (<code>main</code>)<a class="headerlink" href="#command-line-entry-point-main" title="Permanent link">&para;</a></h2>
+<p><code>main(argv=None) -&gt; int</code> runs the command-line interface from Python code:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">jsonl_diff</span><span class="w"> </span><span class="kn">import</span> <span class="n">main</span>
+</span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+</span><span id="__span-2-3"><a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="k">raise</span> <span class="ne">SystemExit</span><span class="p">(</span><span class="n">main</span><span class="p">([</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="s2">"--key"</span><span class="p">,</span> <span class="s2">"id"</span><span class="p">]))</span>
+</span></code></pre></div>
+<p>It returns <code>0</code> when no differences were found, <code>1</code> when differences,
+tolerated duplicates, or schema changes were found, and <code>2</code> on input,
+resource, or output failure. Invalid usage does not return:
+<code>parser.error()</code> raises <code>SystemExit(3)</code>, and <code>--help</code> exits with
+<code>SystemExit(0)</code>, so callers embedding the CLI must be prepared to catch
+<code>SystemExit</code>. When <code>argv</code> is <code>None</code>, the arguments default to <code>sys.argv[1:]</code>.</p>
+<p>The installed <code>jsonl-diff</code> console entry point calls <code>jsonl_diff:main</code>, and
+the package's <code>__main__.py</code> calls <code>sys.exit(main())</code>, so
+<code>python -m jsonl_diff</code> behaves the same way.</p>
+<p><code>--version</code> prints <code>jsonl-diff &lt;version&gt;</code> and exits with code 0. <code>jsonl_diff.__version__</code> exposes the same version to the Python API; it is read from the installed package metadata, so importing the module from a source checkout without installing it raises <code>PackageNotFoundError</code>.</p>
+<h2 id="result-models">Result models<a class="headerlink" href="#result-models" title="Permanent link">&para;</a></h2>
+<p><code>result.summary</code> is an immutable <code>Summary</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">Summary</span><span class="p">(</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>    <span class="n">equal</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">added</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>    <span class="n">deleted</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a>    <span class="n">modified</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span>
+</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>    <span class="n">old_duplicates</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+</span><span id="__span-3-7"><a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">new_duplicates</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>
+</span><span id="__span-3-8"><a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="p">)</span>
+</span></code></pre></div>
+<p>It exposes integer fields <code>equal</code>, <code>added</code>, <code>deleted</code>, <code>modified</code>,
+<code>old_duplicates</code>, and <code>new_duplicates</code>, plus booleans <code>different</code>,
+<code>has_duplicates</code>, <code>has_schema_changes</code>, and <code>has_issues</code>, also available
+directly as read-only <code>DiffResult</code> properties.</p>
+<p>With <code>schema_diff=True</code>, <code>Summary.schema</code> and <code>result.schema_summary</code> contain
+an immutable <code>SchemaSummary</code> with <code>fields_added</code>, <code>fields_removed</code>,
+<code>types_changed</code>, <code>nullability_changed</code>, and <code>requiredness_changed</code>. Without
+schema diff they are <code>None</code>.</p>
+<p>Each item from <code>result.changes()</code> is an immutable <code>Change</code> with:</p>
+<ul>
+<li><code>operation</code>: a <code>ChangeOperation</code> enum value (<code>ADDED</code>, <code>DELETED</code>, or <code>MODIFIED</code>);</li>
+<li><code>key</code>: a typed tuple in normalized identity-field order;</li>
+<li><code>old</code> and <code>new</code>: optional <code>SourceLocation(source, line)</code> values, where <code>source</code>
+  is <code>"OLD"</code> or <code>"NEW"</code>;</li>
+<li><code>old_line</code> and <code>new_line</code>: convenience properties returning a one-based
+  line (physical line for JSONL; one-based element ordinal for
+  <code>--format json</code>) or <code>None</code>;</li>
+<li><code>patch</code>: field-level changes for modified records with <code>field_diff=True</code>,
+  otherwise <code>None</code>.</li>
+</ul>
+<p>For additions, <code>old</code>/<code>old_line</code> are <code>None</code>; for deletions, <code>new</code>/<code>new_line</code> are
+<code>None</code>; modifications have both locations. Location sources are labeled <code>OLD</code>
+and <code>NEW</code>.</p>
+<p>With <code>field_diff=True</code>, modified changes carry <code>Change.patch</code>, a tuple of
+<code>FieldChange(op, path, old, value)</code> where <code>op</code> is a <code>FieldOperation</code> (<code>str</code>
+enum: <code>"add"</code>, <code>"remove"</code>, <code>"replace"</code>); otherwise <code>patch</code> is <code>None</code>. Values
+keep their parsed types, so a <code>Change</code> with a patch may not be hashable.
+Entering the context fails with <code>InputError</code> if a JSONL source changed after
+indexing; <code>format="json"</code> bodies are staged during indexing instead. See
+<a href="../details-format/#field-level-patches">Field-level patches</a>.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">field_diff</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">changes</span><span class="p">(</span><span class="n">ChangeOperation</span><span class="o">.</span><span class="n">MODIFIED</span><span class="p">):</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>        <span class="k">for</span> <span class="n">field</span> <span class="ow">in</span> <span class="n">change</span><span class="o">.</span><span class="n">patch</span><span class="p">:</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>            <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">op</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">old</span><span class="p">,</span> <span class="n">field</span><span class="o">.</span><span class="n">value</span><span class="p">)</span>
+</span></code></pre></div>
+<p><code>result.field_summary()</code> lazily yields immutable <code>FieldSummary</code> values, one
+per RFC 6901 <code>path</code>, with integer <code>added</code>, <code>removed</code>, and <code>replaced</code> counts,
+ordered by path like the details report. Totals are computed on first use and
+stored in the temporary index, so repeated calls do not recompute patches:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">field_diff</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="k">for</span> <span class="n">item</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">field_summary</span><span class="p">():</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">item</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">added</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">removed</span><span class="p">,</span> <span class="n">item</span><span class="o">.</span><span class="n">replaced</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Field-summary iteration requires an open result and raises <code>RuntimeError</code> when
+field diff was not enabled. It is empty when no records were modified.</p>
+<p>Pass a <code>ChangeOperation</code> to filter without materializing all changes:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"id"</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">added</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">changes</span><span class="p">(</span><span class="n">ChangeOperation</span><span class="o">.</span><span class="n">ADDED</span><span class="p">)</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">added</span><span class="p">:</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">new_line</span><span class="p">)</span>
+</span></code></pre></div>
+<p>With <code>duplicates="first"</code> or <code>"last"</code>, <code>result.duplicates()</code> lazily yields one
+immutable <code>Duplicate</code> per discarded occurrence, exposing <code>key</code>, <code>source</code>,
+<code>selected</code>/<code>discarded</code> locations and lines, and <code>content_equal</code> (canonical
+content equality after ignored fields are removed):</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">duplicates</span><span class="o">=</span><span class="s2">"first"</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>    <span class="k">for</span> <span class="n">duplicate</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">duplicates</span><span class="p">():</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a>        <span class="nb">print</span><span class="p">(</span>
+</span><span id="__span-7-4"><a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a>            <span class="n">duplicate</span><span class="o">.</span><span class="n">source</span><span class="p">,</span>
+</span><span id="__span-7-5"><a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a>            <span class="n">duplicate</span><span class="o">.</span><span class="n">key</span><span class="p">,</span>
+</span><span id="__span-7-6"><a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a>            <span class="n">duplicate</span><span class="o">.</span><span class="n">selected_line</span><span class="p">,</span>
+</span><span id="__span-7-7"><a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>            <span class="n">duplicate</span><span class="o">.</span><span class="n">discarded_line</span><span class="p">,</span>
+</span><span id="__span-7-8"><a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a>            <span class="n">duplicate</span><span class="o">.</span><span class="n">content_equal</span><span class="p">,</span>
+</span><span id="__span-7-9"><a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a>        <span class="p">)</span>
+</span></code></pre></div>
+<p>Duplicate iteration, like change iteration, requires the context to remain
+open. Summary duplicate counts remain available after closing.</p>
+<p><code>result.schema_changes()</code> lazily yields immutable <code>SchemaChange</code> values ordered
+by RFC 6901 path (for the same path: <code>types_changed</code>, <code>nullability_changed</code>,
+<code>requiredness_changed</code>), each with a <code>SchemaChangeOperation</code>, <code>path</code>, and
+optional OLD/NEW <code>SchemaFieldProfile</code> (<code>parent_objects</code>, <code>present</code>, <code>missing</code>,
+<code>nulls</code>, <code>types</code>, <code>type_counts</code>, <code>nullable</code>, <code>required</code>). Pass an operation to
+filter the iterator:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">jsonl_diff</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaChangeOperation</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+</span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="k">with</span> <span class="n">diff</span><span class="p">(</span><span class="s2">"old.jsonl"</span><span class="p">,</span> <span class="s2">"new.jsonl"</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="s2">"id"</span><span class="p">,</span> <span class="n">schema_diff</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span> <span class="k">as</span> <span class="n">result</span><span class="p">:</span>
+</span><span id="__span-8-4"><a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a>    <span class="k">for</span> <span class="n">change</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">schema_changes</span><span class="p">(</span><span class="n">SchemaChangeOperation</span><span class="o">.</span><span class="n">TYPES_CHANGED</span><span class="p">):</span>
+</span><span id="__span-8-5"><a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">change</span><span class="o">.</span><span class="n">path</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">old</span><span class="o">.</span><span class="n">types</span><span class="p">,</span> <span class="n">change</span><span class="o">.</span><span class="n">new</span><span class="o">.</span><span class="n">types</span><span class="p">)</span>
+</span></code></pre></div>
+<p>Schema iteration requires an open result and raises <code>RuntimeError</code> when schema
+diff was not enabled. Schema summary values remain available after closing.</p>
+<p>Key components use the parsed JSON types: integers are <code>int</code> and other numbers
+<code>decimal.Decimal</code> (<code>7</code> → <code>7</code>, <code>1.50</code> → <code>Decimal("1.50")</code>). Object member order
+is canonicalized, array order is significant, and number representation is
+significant for identity: <code>1</code> and <code>1.0</code> are different records even though they
+compare equal in Python.</p>
+<h2 id="configuration-object-diffconfig">Configuration object (<code>DiffConfig</code>)<a class="headerlink" href="#configuration-object-diffconfig" title="Permanent link">&para;</a></h2>
+<p><code>result.config</code> is the frozen <code>DiffConfig</code> built from the arguments passed to <code>diff()</code>, with values normalized as follows:</p>
+<ul>
+<li><code>key</code>: identity field names, sorted lexicographically; repeated or empty names are rejected with <code>ConfigurationError</code>.</li>
+<li><code>ignore</code> / <code>schema_ignore</code>: RFC 6901 pointers with duplicates removed, in first-seen order.</li>
+<li><code>where</code>: the filter expression as passed; <code>where_expression</code> is the compiled JMESPath expression (<code>None</code> when no filter was given).</li>
+<li><code>duplicates</code> / <code>missing_key</code>: the resolved <code>DuplicatePolicy</code> / <code>MissingKeyPolicy</code> values.</li>
+<li><code>format</code>: <code>"jsonl"</code> (default) or <code>"json"</code>.</li>
+<li><code>schema_diff</code>, <code>field_diff</code>: booleans as passed.</li>
+</ul>
+<p>The object is immutable; a later <code>diff()</code> call does not affect a result that is already open.</p>
+<h2 id="api-errors">API errors<a class="headerlink" href="#api-errors" title="Permanent link">&para;</a></h2>
+<p>The public error hierarchy starts with <code>JsonlDiffError</code>:</p>
+<ul>
+<li><code>ConfigurationError</code>: invalid options (identity fields, ignore pointers,
+  <code>where</code> expression, <code>duplicates</code>, <code>missing_key</code>, <code>format</code>, or
+  <code>schema_ignore</code> without <code>schema_diff</code>); also a <code>ValueError</code>;</li>
+<li><code>InputError</code>: an invalid source or record, or a source changed during a
+  field-diff reread; exposes <code>source</code> and optional <code>line</code>. Ignore pointers
+  that traverse an array are reported this way when a record contains one;</li>
+<li><code>DuplicateKeyError</code>: an <code>InputError</code> with <code>key</code> and the first/repeated
+  lines (physical line for JSONL; one-based element ordinal for
+  <code>--format json</code>) in <code>lines</code>;</li>
+<li><code>ResourceError</code>: the temporary index or indexing workers cannot be created,
+  accessed, or written.</li>
+</ul>
+<p>Failures while entering the result's context clean up the temporary workspace
+before the exception is raised.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.instant","navigation.sections","navigation.expand","navigation.top","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>

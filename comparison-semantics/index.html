@@ -1,0 +1,1057 @@
+
+
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Compare large JSONL, NDJSON, and top-level JSON arrays by record identity without loading them into memory.">
+      
+      
+      
+        <link rel="canonical" href="https://rmoralespp.github.io/jsonl-diff/comparison-semantics/">
+      
+      
+      
+      
+        <link rel="prev" href="../cli/">
+      
+      
+        <link rel="next" href="../details-format/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="zensical-0.1.6">
+    
+    
+      
+        <title>Comparison semantics - jsonl-diff</title>
+      
+    
+    
+      
+        
+      
+      <link rel="stylesheet" href="../assets/stylesheets/modern/main.66234c7e.min.css">
+      
+        
+          
+        
+        <link rel="stylesheet" href="../assets/stylesheets/modern/palette.b60ce83d.min.css">
+      
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter:300,300i,400,400i,500,500i,700,700i%7CJetBrains+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"Inter";--md-code-font:"JetBrains Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_scope.pathname.endsWith("/")||(__md_scope=new URL(__md_scope.pathname+"/",location)),__md_hash=e=>[...e].reduce((e,t)=>(e<<5)-e+t.charCodeAt(0),0),__md_get=(e,t=localStorage,_=__md_scope)=>JSON.parse(t.getItem(_.pathname+"."+e)),__md_set=(e,t,_=localStorage,a=__md_scope)=>{try{_.setItem(a.pathname+"."+e,JSON.stringify(t))}catch(e){}},document.documentElement.setAttribute("data-platform",navigator.platform)</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer" aria-hidden="true"></label>
+    <div data-md-component="skip">
+      <a href="#__skip" class="md-skip">
+        Skip to content
+      </a>
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="./.." title="jsonl-diff" class="md-header__button md-logo" aria-label="jsonl-diff" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-menu" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16"/></svg>
+      <span class="md-visually-hidden">Navigation</span>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            jsonl-diff
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Comparison semantics
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Switch to dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a4 4 0 0 0-4 4 4 4 0 0 0 4 4 4 4 0 0 0 4-4 4 4 0 0 0-4-4m0 10a6 6 0 0 1-6-6 6 6 0 0 1 6-6 6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="amber"  aria-label="Switch to light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Switch to light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 18c-.89 0-1.74-.2-2.5-.55C11.56 16.5 13 14.42 13 12s-1.44-4.5-3.5-5.45C10.26 6.2 11.11 6 12 6a6 6 0 0 1 6 6 6 6 0 0 1-6 6m8-9.31V4h-4.69L12 .69 8.69 4H4v4.69L.69 12 4 15.31V20h4.69L12 23.31 15.31 20H20v-4.69L23.31 12z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-search" viewBox="0 0 24 24"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg>
+          <span class="md-visually-hidden">Search</span>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog" aria-label="Search">
+  <button type="button" class="md-search__button">
+    Search
+  </button>
+</div>
+      
+    
+    <div class="md-header__source">
+      
+        <a href="https://github.com/rmoralespp/jsonl-diff" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rmoralespp/jsonl-diff
+  </div>
+</a>
+      
+    </div>
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="./.." title="jsonl-diff" class="md-nav__button md-logo" aria-label="jsonl-diff" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-book-open" viewBox="0 0 24 24"><path d="M12 5v16M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/></svg>
+
+    </a>
+    jsonl-diff
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rmoralespp/jsonl-diff" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc.--><path fill="currentColor" d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rmoralespp/jsonl-diff
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="./.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Home
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Installation
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cli/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Command-line interface
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Guides
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        
+          <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+            <label class="md-nav__title" for="__nav_4">
+              <span class="md-nav__icon md-icon"></span>
+              
+  
+  Guides
+
+            </label>
+            <ul class="md-nav__list" data-md-scrollfix>
+              
+                
+                  
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comparison semantics
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="././" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Comparison semantics
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#strict-jsonl-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Strict JSONL records
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity-and-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Identity and duplicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ignored-object-members" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ignored object members
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filtering-with-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filtering with <code>--where</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#empty-inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Empty inputs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observed-schema-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Observed schema diff
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#canonical-content-and-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Canonical content and numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#determinism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Determinism
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../details-format/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Details format
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../architecture/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Architecture
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+                
+                  
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../parallel-indexing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Parallel indexing
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+                
+              
+            </ul>
+          </nav>
+        
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../python-api/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Python API
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../changes/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+  Changelog
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  
+                    
+                    
+                    
+                      
+                    
+                    
+                      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+                      <div class="md-sidebar-button__wrapper">
+                        <label class="md-sidebar-button" for="__toc"></label>
+                      </div>
+                    
+                  
+                  <div class="md-sidebar__inner">
+                    
+
+
+<nav class="md-nav md-nav--secondary" aria-label="On this page">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      On this page
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#strict-jsonl-records" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Strict JSONL records
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#identity-and-duplicates" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Identity and duplicates
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ignored-object-members" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Ignored object members
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#filtering-with-where" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Filtering with <code>--where</code>
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#empty-inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Empty inputs
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#observed-schema-diff" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Observed schema diff
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#canonical-content-and-numbers" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Canonical content and numbers
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#determinism" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Determinism
+      </span>
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                <a id="__skip" tabindex="-1"></a>
+                
+                  
+
+  
+  
+
+
+<h1 id="comparison-semantics">Comparison semantics<a class="headerlink" href="#comparison-semantics" title="Permanent link">&para;</a></h1>
+<p><a href="../">← Back to overview</a></p>
+<p>Full rules governing how <code>jsonl-diff</code> parses records, defines identity,
+filters records, compares content, and orders output. See
+<a href="../installation/">Installation</a> and the <a href="../cli/">CLI reference</a> for usage.</p>
+<h2 id="strict-jsonl-records">Strict JSONL records<a class="headerlink" href="#strict-jsonl-records" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Every physical line must be non-blank, valid JSON containing exactly one top-level object.</li>
+<li>Local paths and binary streams are decoded as UTF-8. Text streams are
+  already decoded, while URL response charset handling follows <code>py-jsonl</code>
+  (defaulting to UTF-8 when no charset is declared).</li>
+<li>Blank lines, malformed JSON, <code>NaN</code>, <code>Infinity</code>, and <code>-Infinity</code> are errors.</li>
+<li>Duplicate object property names within a record follow JSON's last-wins
+  semantics: the last occurrence of a repeated name is kept.</li>
+<li>Top-level arrays, strings, numbers, booleans, and <code>null</code> are rejected.</li>
+<li>Input errors identify <code>OLD</code> or <code>NEW</code> and include the line (physical line
+  for JSONL; one-based element ordinal for <code>--format json</code>) when available.</li>
+<li>Integer literals longer than CPython's <code>int_max_str_digits</code> limit (4300
+  digits by default) are rejected by the <code>msgspec</code> decoder, as are decimal
+  conversion failures, including exponents outside the representable range.
+  Large representable exponents remain supported.</li>
+</ul>
+<p>No normal summary or details output begins until both inputs pass complete
+input and duplicate validation.</p>
+<h2 id="identity-and-duplicates">Identity and duplicates<a class="headerlink" href="#identity-and-duplicates" title="Permanent link">&para;</a></h2>
+<p>Identity fields are top-level object-member names. Each component must exist
+and be a JSON value: a string, number, boolean, object, or array. <code>null</code> is
+allowed only as one component of a composite (multi-field) identity; a
+single-field identity may not be <code>null</code>, since that would collapse every <code>null</code>
+record into one identity. Uniqueness is always enforced on the complete
+identity tuple, so a tuple of only <code>null</code> values can still collide. Nested
+identity paths and automatic key detection are not supported.</p>
+<p>By default, a record missing a configured identity field aborts the comparison
+with <code>InputError</code>. Set <code>missing_key="null"</code> (<code>--missing-key null</code> on the CLI)
+to treat a missing field like an explicit <code>null</code>, with the same rules: allowed
+in composite identities, rejected in single-field identities.</p>
+<p>Composite identity field names are sorted lexically before their values are
+extracted. Consequently, <code>key=("b", "a")</code> and <code>key=("a", "b")</code> both produce
+keys in <code>(a, b)</code> order and match identically. Repeated or empty identity-field
+names are configuration errors. On the CLI, <code>--key</code> names are trimmed of
+surrounding whitespace before this check, so <code>--key " country , customer "</code>
+is equivalent to <code>--key country,customer</code>.</p>
+<p>JSON types remain significant: <code>"1"</code> is different from <code>1</code>, and <code>true</code> is
+different from <code>1</code>. Object member order is ignored recursively, while array
+element order is significant. Numeric identity components preserve their
+parsed representation, so <code>1</code> and <code>1.0</code>, <code>1.0</code> and <code>1.00</code>, or <code>1000</code> and
+<code>1e3</code> identify different records. Parsing may normalize equivalent lexical
+spellings; for example, <code>1</code> and <code>1e0</code> have the same parsed representation and
+identify the same record.</p>
+<p>Every normalized identity must be unique within OLD and within NEW by default.
+The first duplicate aborts the comparison; <code>DuplicateKeyError</code> reports the
+first occurrence and the repeated line (physical line for JSONL; one-based
+element ordinal for <code>--format json</code>). Set <code>duplicates="first"</code> to keep
+the first occurrence or <code>duplicates="last"</code> to keep the last occurrence and
+its line (physical line for JSONL; one-based element ordinal for
+<code>--format json</code>). These tolerant policies depend on physical input order.</p>
+<p>Tolerated duplicates remain data-quality findings: they do not abort indexing,
+but each discarded occurrence is counted separately for OLD and NEW, exposed
+through <code>DiffResult.duplicates()</code>, and causes CLI exit code <code>1</code>. Counts use
+additional-occurrence semantics: if one identity occurs three times, one
+occurrence is selected and two are counted as duplicates. Duplicate
+diagnostics also indicate whether the discarded and selected canonical
+contents are equal after applying <code>--ignore</code>.</p>
+<h2 id="ignored-object-members">Ignored object members<a class="headerlink" href="#ignored-object-members" title="Permanent link">&para;</a></h2>
+<p>Ignore expressions are exact
+<a href="https://www.rfc-editor.org/rfc/rfc6901">RFC 6901 JSON Pointers</a>. Escapes such
+as <code>~1</code> for <code>/</code> and <code>~0</code> for <code>~</code> are supported. An absent path is harmless,
+and <code>/updated_at</code> does not match <code>/metadata/updated_at</code>.</p>
+<p>Ignores are applied symmetrically before content canonicalization. A pointer
+may remove an entire array-valued object member, but it may not traverse an
+array or address an array element; a record where it would is reported as
+<code>InputError</code>. Ignoring a top-level identity field is a <code>ConfigurationError</code>.
+Wildcards, JSONPath, and recursive name matching are not supported.</p>
+<h2 id="filtering-with-where">Filtering with <code>--where</code><a class="headerlink" href="#filtering-with-where" title="Permanent link">&para;</a></h2>
+<p><code>--where</code> accepts a <a href="https://jmespath.org/">JMESPath</a> expression, evaluated
+against each raw record as it is parsed, before identity extraction, before
+<code>--ignore</code> removal, and before canonicalization. Only records for which the
+expression evaluates to a truthy value participate in the comparison; the
+rest are skipped as if they were absent from that source. Skipped records are
+never indexed, so they cannot be reported as <code>added</code>, <code>deleted</code>, or
+<code>modified</code>, and they never trigger duplicate-key detection or contribute to
+duplicate counts.</p>
+<p>Truthiness follows JMESPath: only <code>false</code>, <code>null</code>, <code>""</code>, <code>[]</code>, and <code>{}</code> are
+false. Numbers, including <code>0</code> and <code>0.0</code>, are true.</p>
+<p><code>--key</code>, <code>--where</code>, and <code>--ignore</code> have distinct responsibilities: <code>--key</code>
+defines identity, <code>--where</code> defines which records participate, and <code>--ignore</code>
+defines which fields are excluded from content comparison once a record has
+been selected.</p>
+<p>The expression is parsed and validated once, before either input is read; an
+invalid expression is a <code>ConfigurationError</code> (CLI exit code <code>3</code>). <code>--where</code> is
+applied independently to OLD and to NEW, so a record may be filtered out of one
+side and kept on the other, which is reported like any other addition or
+deletion.</p>
+<p>JSON literals in a JMESPath expression are written between backticks, so a
+string value must be quoted twice: <code>`"ES"`</code>. The bare form <code>`ES`</code> also
+works but is a deprecated JMESPath syntax that raises a
+<code>PendingDeprecationWarning</code>.</p>
+<p>Fractional and exponent literals, including numbers inside array and object
+literals, are parsed as <code>Decimal</code>, like input values. Numeric functions accept
+these values as numbers: <code>amount == `0.1`</code> matches an input value of <code>0.1</code>,
+and <code>to_number()</code> does not truncate decimal values. Numeric comparisons use
+numeric value, not the representation-sensitive rules used for record identity
+and content. Decimal arithmetic uses the default <code>decimal</code> context (28-digit
+precision). <code>to_string()</code> serializes decimals as JSON numbers, including inside
+arrays and objects, rather than turning them into quoted strings; it preserves
+input member order, escapes non-ASCII as <code>\uXXXX</code>, leaves ASCII unchanged, and
+returns an argument that is already a string unchanged.</p>
+<h2 id="empty-inputs">Empty inputs<a class="headerlink" href="#empty-inputs" title="Permanent link">&para;</a></h2>
+<p>There is no minimum-record check: two empty inputs compare successfully, every
+count <code>0</code>, exit code <code>0</code>. An empty OLD against a non-empty NEW reports every
+NEW record as <code>added</code> (and vice versa for <code>deleted</code>). A <code>--where</code> filter
+matching nothing yields the same all-zero summary.</p>
+<h2 id="observed-schema-diff">Observed schema diff<a class="headerlink" href="#observed-schema-diff" title="Permanent link">&para;</a></h2>
+<p><code>schema_diff=True</code> / <code>--schema-diff</code> profiles the structure observed in each
+filtered source and reports added or removed fields plus changes in types,
+nullability, and requiredness. This is data-driven inference, not validation
+against a declared schema: the absence of nulls or missing fields only
+describes the records read during that comparison.</p>
+<p>Profiles use RFC 6901 JSON Pointer paths and traverse nested objects. Arrays
+are terminal values; array elements and positional paths are not profiled.
+For every field, the profile records parent-object occurrences and how often
+the field was present, missing, or explicitly <code>null</code>, plus frequencies for the
+non-null types <code>boolean</code>, <code>integer</code>, <code>number</code>, <code>string</code>, <code>object</code>, and <code>array</code>.</p>
+<p>A field is observed as required when it is present in every occurrence of its
+parent object. Nested requiredness is therefore relative to parent-object
+occurrences, not to the number of root records. A field is observed as nullable
+when at least one explicit <code>null</code> occurs. Missing and <code>null</code> remain distinct.
+Numbers with no fractional value, including <code>1.0</code>, are classified as
+<code>integer</code>; other numbers are <code>number</code>.</p>
+<p><code>--where</code> runs before profiling, so skipped records do not contribute.
+<code>--ignore</code> remains specific to content reconciliation and does not hide schema
+changes. Repeatable <code>--schema-ignore POINTER</code> exclusions apply only to schema
+profiling and require <code>--schema-diff</code>. Like content ignores, schema ignores may
+remove an entire array-valued member but may not traverse an array.</p>
+<p>Tolerated duplicate occurrences all contribute to the physical source profile,
+including occurrences discarded by <code>first</code> or <code>last</code>. Consequently, schema
+results do not depend on which duplicate occurrence is selected for record
+reconciliation. Schema changes cause CLI exit code <code>1</code>.</p>
+<h2 id="canonical-content-and-numbers">Canonical content and numbers<a class="headerlink" href="#canonical-content-and-numbers" title="Permanent link">&para;</a></h2>
+<p>Records with the same identity are compared after ignored members are removed:</p>
+<ul>
+<li>JSON object property order is insignificant at every depth.</li>
+<li>Array order is significant.</li>
+<li>Unicode strings are compared by code-point sequence; no Unicode
+  normalization is applied.</li>
+<li>Integer tokens are parsed as <code>int</code>; tokens containing a fraction or exponent
+  are parsed as <code>Decimal</code>. Content comparison preserves the resulting numeric
+  representation, so <code>1.0</code> and <code>1.00</code>, <code>1000</code> and <code>1e3</code>, or <code>0</code> and <code>-0.0</code>
+  are different. Parsing may normalize equivalent lexical spellings, so this
+  is representation-sensitive comparison rather than byte-for-byte source
+  comparison.</li>
+<li>Arbitrary-precision integers and decimal values are not rounded through
+  binary floating point.</li>
+</ul>
+<p>Canonical content is reduced to its length and a SHA-256 digest before being
+stored; content is considered equal when both match. A length+SHA-256 match
+is treated as proof of equality (the same trade-off relied upon by tools such
+as <code>git</code> and <code>rsync</code>); the full canonical bytes are not retained for
+comparison. <code>msgspec</code> writes <code>Decimal</code> values as JSON numbers and preserves
+their parsed scale/exponent representation without expanding a large exponent
+into a large string of zeroes.</p>
+<p>Field-level patches apply the same rules per field; see
+<a href="../details-format/#field-level-patches">Field-level patches</a>.</p>
+<h2 id="determinism">Determinism<a class="headerlink" href="#determinism" title="Permanent link">&para;</a></h2>
+<p>Summary counts do not depend on either source's physical record order.
+Changes, including details records, use the stable lexical byte order of each
+canonical typed identity. This is a reproducibility guarantee, not numeric,
+locale-aware, or human-oriented sorting.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" class="lucide lucide-circle-arrow-up" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16 12-4-4-4 4M12 16V8"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://zensical.org/" target="_blank" rel="noopener">
+      Zensical
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog" role="status" aria-atomic="true">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      
+      
+        
+        
+      <script id="__config" type="application/json">{"annotate":null,"base":"..","features":["content.code.copy","navigation.instant","navigation.sections","navigation.expand","navigation.top","toc.follow"],"redirect":null,"search":"../assets/javascripts/workers/search.719e0d91.min.js","tags":null,"translations":{"clipboard.copied":"Copied to clipboard","clipboard.copy":"Copy to clipboard","clipboard.error":"Could not copy to clipboard","search.result.more.one":"1 more on this page","search.result.more.other":"# more on this page","search.result.none":"No matching documents","search.result.one":"1 matching document","search.result.other":"# matching documents","search.result.placeholder":"Type to start searching","search.result.term.missing":"Missing","select.version":"Select version"},"version":null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.6e080b7b.min.js"></script>
+      
+      
+    
+  </body>
+</html>

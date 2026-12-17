@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/architecture/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/changes/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/cli/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/comparison-semantics/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/details-format/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/installation/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/parallel-indexing/</loc>
+      </url>
+      <url>
+        <loc>https://rmoralespp.github.io/jsonl-diff/python-api/</loc>
+      </url>
+</urlset>
