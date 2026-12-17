@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/rmoralespp/jsonl-diff/security/advisories/new
+    about: Report vulnerabilities privately, never in a public issue.
+  - name: Documentation
+    url: https://rmoralespp.github.io/jsonl-diff/
+    about: Usage, CLI reference, comparison semantics, and the Python API.
