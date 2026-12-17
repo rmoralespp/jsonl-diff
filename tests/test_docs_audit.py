@@ -1,11 +1,13 @@
 """Tests for the documentation-audit fixes (E1, G1, G6, G9)."""
 
 import json
+import runpy
+import sys
 
 import pytest
 
 import jsonl_diff
-from jsonl_diff import InputError, diff, main
+from jsonl_diff import InputError, _cli, diff, main
 
 
 def _read_meta(details_path):
@@ -88,6 +90,19 @@ class TestVersion:
         assert captured_exit.value.code == 0
         assert "jsonl-diff 0.3.4" in captured.out
 
+    def test_python_dash_m_runs_the_cli(self, monkeypatch, capsys):
+        # Arrange
+        monkeypatch.setattr(sys, "argv", ["jsonl-diff", "--version"])
+
+        # Act
+        with pytest.raises(SystemExit) as captured_exit:
+            runpy.run_module("jsonl_diff", run_name="__main__")
+        captured = capsys.readouterr()
+
+        # Assert
+        assert captured_exit.value.code == 0
+        assert "jsonl-diff 0.3.4" in captured.out
+
 
 class TestDetailsMetaFormat:
     """G6 (#59): the --details meta record records the effective --format."""
@@ -100,7 +115,7 @@ class TestDetailsMetaFormat:
 
         # Act
         with diff(old, new, key="id") as result:
-            jsonl_diff._write_details(result, details)
+            _cli._write_details(result, details)
 
         # Assert
         meta = _read_meta(details)
@@ -117,7 +132,7 @@ class TestDetailsMetaFormat:
 
         # Act
         with diff(old, new, key="id", format="json") as result:
-            jsonl_diff._write_details(result, details)
+            _cli._write_details(result, details)
 
         # Assert
         meta = _read_meta(details)

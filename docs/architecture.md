@@ -2,8 +2,8 @@
 
 [← Back to overview](index.md)
 
-How `jsonl-diff` indexes records, bounds memory, uses temporary disk space, and
-delegates source/compression handling.
+How `jsonl-diff` indexes records, bounds memory, uses temporary disk space,
+delegates source/compression handling, and how its code is organized.
 
 ## SQLite index
 
@@ -139,3 +139,28 @@ Compression detection is by file extension, with a magic-number fallback for loc
 Compression and HTTP transfer do not affect the reported line numbers: they
 are decoded physical lines for JSONL and one-based array-element ordinals for
 `--format json`.
+
+## Code layout
+
+The distribution uses the `src/` layout. `jsonl_diff/__init__.py` only
+re-exports the public API listed in `__all__`; everything else lives in
+private submodules, ordered from lowest to highest level:
+
+| Module         | Contents                                                                       |
+|----------------|--------------------------------------------------------------------------------|
+| `_version`     | `__version__`, read from the installed package metadata.                      |
+| `_encoding`    | Shared JSON decoders and the canonical (sorted, exact-number) encoding.        |
+| `_models`      | Public errors, enums, `DiffConfig`, and the result dataclasses.                |
+| `_values`      | Identities, JSON Pointers, ignore trees, field patches, and schema profiling.  |
+| `_where`       | `--where` JMESPath compilation and its custom functions.                       |
+| `_storage`     | SQLite queries, batching limits, field counters, and on-disk body staging.     |
+| `_sources`     | JSONL and top-level JSON array record readers.                                 |
+| `_result`      | `DiffResult`, its indexing workers, configuration validation, and `diff()`.   |
+| `_cli`         | Argument parsing, text output, `--details` writing, and `main()`.             |
+| `__main__`     | `python -m jsonl_diff`.                                                        |
+
+Imports only flow from higher to lower modules, so there are no import cycles.
+Private submodules are not part of the public API and may change in any
+release; import from `jsonl_diff` only. `DiffResult` remains the largest unit;
+its indexing and change-iteration halves are the natural next split if it
+keeps growing.

@@ -1,12 +1,13 @@
 import io
 import json
+import sys
 import types
 from decimal import Decimal
 
 import pytest
 
 import jsonl_diff
-from jsonl_diff import FieldOperation, diff, main
+from jsonl_diff import FieldOperation, _cli, _storage, diff, main
 
 
 class _BrokenOutput:
@@ -47,7 +48,7 @@ class TestCliExitCodes:
         new = tmp_path / "new.json"
         new.write_text('[{"id":1}]', encoding="utf-8")
         stdin = types.SimpleNamespace(buffer=io.BytesIO(b'[{"id":1},{"id":2}]'))
-        monkeypatch.setattr(jsonl_diff.sys, "stdin", stdin)
+        monkeypatch.setattr(sys, "stdin", stdin)
 
         # Act
         exit_code = main(["-", str(new), "--key", "id", "--format", "json"])
@@ -122,7 +123,7 @@ class TestCliExitCodes:
 
         # Act
         with monkeypatch.context() as patch:
-            patch.setattr(jsonl_diff.sys, "stdout", _BrokenOutput())
+            patch.setattr(sys, "stdout", _BrokenOutput())
             exit_code = main([str(old), str(new), "--key", "id"])
         captured = capsys.readouterr()
 
@@ -296,7 +297,7 @@ class TestCliExitCodes:
         # Arrange
         source = write_jsonl("source.jsonl", [{"id": 1}])
         monkeypatch.setattr(
-            jsonl_diff.sys,
+            sys,
             "stdin",
             io.TextIOWrapper(io.BytesIO(b'{"id":1}\n'), encoding="utf-8"),
         )
@@ -663,7 +664,7 @@ class TestDetailsOutput:
         old_argument = str(old)
         if stdin_side == "old":
             stdin = types.SimpleNamespace(buffer=io.BytesIO(old.read_bytes()))
-            monkeypatch.setattr(jsonl_diff.sys, "stdin", stdin)
+            monkeypatch.setattr(sys, "stdin", stdin)
             old_argument = "-"
 
         # Act
@@ -741,7 +742,7 @@ class TestDetailsOutput:
                 }
                 for change in result.changes()
             ]
-            jsonl_diff._write_details(result, details)
+            _cli._write_details(result, details)
         reported = [
             event
             for event in (json.loads(line, parse_float=Decimal) for line in details.read_text("utf-8").splitlines())
@@ -754,7 +755,7 @@ class TestDetailsOutput:
 
     def test_field_summaries_spilled_to_disk_keep_totals_and_path_order(self, write_jsonl, tmp_path, monkeypatch):
         # Arrange: tiny batches force repeated SQLite merges of the same path.
-        monkeypatch.setattr(jsonl_diff, "_INSERT_BATCH", 2)
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 2)
         names = ["a", "b", "\u00e9", "\uff21", "\U0001f600"]
         old = write_jsonl("old.jsonl", [{"id": 1, "m": dict.fromkeys(names, 1)}, {"id": 2, "m": {"a": 1}}])
         new = write_jsonl("new.jsonl", [{"id": 1, "m": dict.fromkeys(names, 2)}, {"id": 2, "m": {"a": 2, "z": 1}}])

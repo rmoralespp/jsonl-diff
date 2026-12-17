@@ -10,12 +10,15 @@ from decimal import InvalidOperation, Overflow
 
 import pytest
 
-import jsonl_diff
 from jsonl_diff import (
     ConfigurationError,
     InputError,
     ResourceError,
     SchemaChangeOperation,
+    _cli,
+    _result,
+    _sources,
+    _storage,
     diff,
     main,
 )
@@ -169,7 +172,7 @@ class TestDiffResultCleanup:
         # Arrange
         source = write_jsonl("data.jsonl", [{"id": 1}])
         monkeypatch.setattr(
-            jsonl_diff,
+            _result,
             "sqlite3",
             _ModuleProxy(sqlite3, connect=lambda path: sqlite3.connect(path, factory=_FailingCloseConnection)),
         )
@@ -188,7 +191,7 @@ class TestDiffResultCleanup:
                 super().cleanup()
                 raise OSError("busy")
 
-        monkeypatch.setattr(jsonl_diff, "tempfile", _ModuleProxy(tempfile, TemporaryDirectory=FailingCleanupDirectory))
+        monkeypatch.setattr(_result, "tempfile", _ModuleProxy(tempfile, TemporaryDirectory=FailingCleanupDirectory))
 
         # Act / Assert
         with pytest.warns(UserWarning, match="could not remove temporary files"):
@@ -197,18 +200,18 @@ class TestDiffResultCleanup:
 
     def test_input_reader_closed_when_batch_fails_mid_stream(self, write_jsonl, monkeypatch):
         # Arrange: the duplicate is detected when the first batch is flushed, while records remain unread.
-        records = [{"id": 0}] + [{"id": index} for index in range(jsonl_diff._INSERT_BATCH * 2)]
+        records = [{"id": 0}] + [{"id": index} for index in range(_storage._INSERT_BATCH * 2)]
         old = write_jsonl("old.jsonl", records)
         new = write_jsonl("new.jsonl", [{"id": 0}])
         readers = []
-        original_records = jsonl_diff._records
+        original_records = _sources._records
 
         def tracking_records(*args):
             reader = original_records(*args)
             readers.append(reader)
             return reader
 
-        monkeypatch.setattr(jsonl_diff, "_records", tracking_records)
+        monkeypatch.setattr(_result, "_records", tracking_records)
 
         # Act
         with pytest.raises(InputError, match="duplicate key"):
@@ -223,7 +226,7 @@ class TestDiffResultCleanup:
 class TestDiffResultResourceErrors:
     def test_workspace_creation_failure_ko(self, write_jsonl, monkeypatch):
         source = write_jsonl("data.jsonl", [{"id": 1}])
-        monkeypatch.setattr(jsonl_diff, "tempfile", _ModuleProxy(tempfile, TemporaryDirectory=_raise_os_error))
+        monkeypatch.setattr(_result, "tempfile", _ModuleProxy(tempfile, TemporaryDirectory=_raise_os_error))
 
         with pytest.raises(ResourceError, match="could not create the temporary index"):
             with diff(source, source, key="id"):
@@ -235,21 +238,23 @@ class TestDiffResultResourceErrors:
         def failing_connect(path):
             raise sqlite3.OperationalError("unable to open database file")
 
-        monkeypatch.setattr(jsonl_diff, "sqlite3", _ModuleProxy(sqlite3, connect=failing_connect))
+        monkeypatch.setattr(_result, "sqlite3", _ModuleProxy(sqlite3, connect=failing_connect))
 
         with pytest.raises(ResourceError, match="could not build the temporary index"):
             with diff(source, source, key="id"):
                 pass
 
     def test_stream_staging_open_failure_ko(self, monkeypatch):
-        monkeypatch.setattr(jsonl_diff, "open", _raise_os_error, raising=False)
+        monkeypatch.setattr(_storage, "open", _raise_os_error, raising=False)
+        monkeypatch.setattr(_result, "open", _raise_os_error, raising=False)
 
         with pytest.raises(ResourceError, match="could not write the temporary input"):
             with diff(io.BytesIO(b'{"id":1}\n'), io.BytesIO(b'{"id":1}\n'), key="id"):
                 pass
 
     def test_stream_staging_write_failure_ko(self, monkeypatch):
-        monkeypatch.setattr(jsonl_diff, "open", lambda *args, **kwargs: _FailingWriteFile(), raising=False)
+        monkeypatch.setattr(_storage, "open", lambda *args, **kwargs: _FailingWriteFile(), raising=False)
+        monkeypatch.setattr(_result, "open", lambda *args, **kwargs: _FailingWriteFile(), raising=False)
 
         with pytest.raises(ResourceError, match="could not write the temporary input"):
             with diff(io.BytesIO(b'{"id":1}\n'), io.BytesIO(b'{"id":1}\n'), key="id"):
@@ -272,8 +277,9 @@ class TestDiffResultResourceErrors:
             return open(path, mode, *args, **kwargs)
 
         context = types.SimpleNamespace(Process=lambda target, args, daemon: _FakeWorker(exitcode=1))
-        monkeypatch.setattr(jsonl_diff, "_multiprocessing_context", lambda: context)
-        monkeypatch.setattr(jsonl_diff, "open", failing_open, raising=False)
+        monkeypatch.setattr(_result, "_multiprocessing_context", lambda: context)
+        monkeypatch.setattr(_storage, "open", failing_open, raising=False)
+        monkeypatch.setattr(_result, "open", failing_open, raising=False)
 
         # Act / Assert
         with pytest.raises(ResourceError, match=message):
@@ -331,7 +337,7 @@ class _InterruptibleProcess:
 
 def _use_workers(monkeypatch, workers):
     context = types.SimpleNamespace(Process=lambda **kwargs: workers.pop(0))
-    monkeypatch.setattr(jsonl_diff, "_multiprocessing_context", lambda: context)
+    monkeypatch.setattr(_result, "_multiprocessing_context", lambda: context)
 
 
 class TestWorkerShutdown:
@@ -405,11 +411,11 @@ class TestIndexWorker:
         def fake_exit(code):
             raise SystemExit(code)
 
-        monkeypatch.setattr(jsonl_diff, "os", _ModuleProxy(os, _exit=fake_exit))
+        monkeypatch.setattr(_result, "os", _ModuleProxy(os, _exit=fake_exit))
 
         # Act
         with pytest.raises(SystemExit) as error:
-            jsonl_diff._index_worker(str(tmp_path / "side0.sqlite3"), str(source), 0, config)
+            _result._index_worker(str(tmp_path / "side0.sqlite3"), str(source), 0, config)
 
         # Assert
         assert error.value.code == 1
@@ -431,7 +437,7 @@ class TestSequentialIndexing:
                 on_error(2, error)
             raise error
 
-        monkeypatch.setattr(jsonl_diff, "_records", failing_records)
+        monkeypatch.setattr(_result, "_records", failing_records)
 
         with pytest.raises(InputError, match=r"invalid input \(%s\)" % error_type.__name__) as captured:
             with diff(source, source, key="id", format=input_format):
@@ -448,7 +454,7 @@ class TestSequentialIndexing:
         source = write_jsonl("data.jsonl", [{"id": 1}])
         _use_workers(monkeypatch, [_FakeWorker(exitcode=1), _FakeWorker(exitcode=1)])
         monkeypatch.setattr(
-            jsonl_diff,
+            _result,
             "sqlite3",
             _ModuleProxy(sqlite3, connect=lambda path: sqlite3.connect(path, factory=_FailingRecordInsertConnection)),
         )
@@ -464,7 +470,7 @@ class TestSequentialIndexing:
         _use_workers(monkeypatch, [_FakeWorker(exitcode=1), _FakeWorker(exitcode=1)])
         monkeypatch.setattr(_SpuriousConflictCursor, "raised", False)
         monkeypatch.setattr(
-            jsonl_diff,
+            _result,
             "sqlite3",
             _ModuleProxy(sqlite3, connect=lambda path: sqlite3.connect(path, factory=_SpuriousConflictConnection)),
         )
@@ -489,7 +495,7 @@ class TestSequentialIndexing:
             return _FakeWorker(exitcode=1)
 
         context = types.SimpleNamespace(Process=failed_worker)
-        monkeypatch.setattr(jsonl_diff, "_multiprocessing_context", lambda: context)
+        monkeypatch.setattr(_result, "_multiprocessing_context", lambda: context)
 
         # Act
         with diff(old, new, key="id", format="json", field_diff=True) as result:
@@ -628,7 +634,7 @@ class TestCliEdgeCases:
         def interrupted(*args):
             raise KeyboardInterrupt
 
-        monkeypatch.setattr(jsonl_diff, "_run_comparison", interrupted)
+        monkeypatch.setattr(_cli, "_run_comparison", interrupted)
 
         # Act
         exit_code = main([str(source), str(source), "--key", "id"])

@@ -124,8 +124,8 @@ resource, or output failure. Invalid usage does not return:
 `SystemExit`. When `argv` is `None`, the arguments default to `sys.argv[1:]`.
 
 The installed `jsonl-diff` console entry point calls `jsonl_diff:main`, and
-the module guard `if __name__ == "__main__": sys.exit(main())` makes
-`python -m jsonl_diff` behave the same way.
+the package's `__main__.py` calls `sys.exit(main())`, so
+`python -m jsonl_diff` behaves the same way.
 
 `--version` prints `jsonl-diff <version>` and exits with code 0. `jsonl_diff.__version__` exposes the same version to the Python API; it is read from the installed package metadata, so importing the module from a source checkout without installing it raises `PackageNotFoundError`.
 
