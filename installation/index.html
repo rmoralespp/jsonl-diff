@@ -890,7 +890,11 @@ guard. See <a href="../parallel-indexing/#application-entry-points">Parallel ind
 <p><code>jsonl-diff</code> is in <strong>beta</strong> (<code>Development Status :: 4 - Beta</code>): it is
 feature-complete for its documented scope and covered by tests, but the
 public API and the details-report format may still change before 1.0.
-Breaking changes are always flagged in the <a href="../changes/">changelog</a>.</p>
+The project follows <a href="https://semver.org/">Semantic Versioning</a>: while in <code>0.x</code>,
+releases that break the CLI, the machine-readable output, or the public Python
+API increment the minor version (<code>0.3.x</code> → <code>0.4.0</code>). See the
+<a href="https://github.com/rmoralespp/jsonl-diff/blob/main/CHANGELOG.md#versioning-policy">versioning policy</a>;
+breaking changes are always flagged in the <a href="../changes/">changelog</a>.</p>
 <h2 id="license">License<a class="headerlink" href="#license" title="Permanent link">&para;</a></h2>
 <p><code>jsonl-diff</code> is released under the
 <a href="https://github.com/rmoralespp/jsonl-diff/blob/main/LICENSE">MIT License</a>.</p>
