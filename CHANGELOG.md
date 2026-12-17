@@ -20,6 +20,7 @@
 * **Added:** The distribution ships a `py.typed` marker (PEP 561), so type checkers use the package annotations; `jsonl_diff` is now a package (`jsonl_diff/__init__.py`) instead of a single-file module, since PEP 561 does not cover single-file modules. Imports are unchanged (#40).
 * **Changed:** mypy (non-strict, configured in `pyproject.toml`) runs in CI on the primary Python version alongside Ruff; internal annotations were completed so it passes (#40).
 * **Changed:** The source moves to the `src/` layout and the former 2,300-line module is split into private submodules (`_models`, `_values`, `_storage`, `_result`, `_cli`, …) documented under *Code layout* in the architecture docs; `jsonl_diff` re-exports the same public API, so imports are unchanged, and a `__main__.py` keeps `python -m jsonl_diff` working (#46).
+* **Changed:** Every GitHub Action in the CI and release workflows is pinned to a full commit SHA with a `# vX.Y.Z` comment, which Dependabot keeps up to date (#34).
 
 ## v0.3.4
 
