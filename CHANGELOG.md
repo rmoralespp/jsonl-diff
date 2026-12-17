@@ -26,6 +26,8 @@ Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
 
 ## [Unreleased]
 
+* **Changed:** CI no longer runs on macOS: its hosted runners often stay queued long enough to fail the required check. Windows still covers the `spawn` start method.
+
 ## [0.4.0] - 2026-12-17
 
 * **Added:** `--version` prints the installed version and exits; `jsonl_diff.__version__` exposes it to the Python API.
