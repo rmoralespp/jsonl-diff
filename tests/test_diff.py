@@ -8,7 +8,6 @@ from pathlib import Path
 
 import pytest
 
-import jsonl_diff
 from jsonl_diff import (
     ChangeOperation,
     ConfigurationError,
@@ -23,6 +22,10 @@ from jsonl_diff import (
     SchemaChangeOperation,
     SchemaSummary,
     Summary,
+    _cli,
+    _result,
+    _storage,
+    _where,
     diff,
 )
 
@@ -790,13 +793,13 @@ class TestWhereFiltering:
         old = write_jsonl("old.jsonl", [{"id": 1, "active": True}, {"id": 2, "active": True}])
         new = write_jsonl("new.jsonl", [{"id": 1, "active": True}, {"id": 2, "active": True}])
         calls = []
-        original_compile = jsonl_diff._compile_where
+        original_compile = _where._compile_where
 
         def counting_compile(expression):
             calls.append(expression)
             return original_compile(expression)
 
-        monkeypatch.setattr(jsonl_diff, "_compile_where", counting_compile)
+        monkeypatch.setattr(_result, "_compile_where", counting_compile)
 
         # Act
         with diff(old, new, key="id", where="active == `true`") as result:
@@ -995,9 +998,7 @@ class TestInputValidation:
         # A duplicate whose two occurrences are separated by more than one
         # insert batch must still report the exact first and duplicate physical
         # lines, exercising the batched-insert cleanup-and-replay path.
-        import jsonl_diff
-
-        span = jsonl_diff._INSERT_BATCH + 500
+        span = _storage._INSERT_BATCH + 500
         records = [{"id": index + 100_000} for index in range(span)]
         records[-1] = {"id": 100_000}
         old = write_jsonl("old.jsonl", records)
@@ -1795,9 +1796,10 @@ class TestFieldDiff:
 
     def test_staged_bodies_flush_once_the_byte_limit_is_reached(self, monkeypatch):
         # Arrange
-        monkeypatch.setattr(jsonl_diff, "_FIELD_BODY_BATCH_BYTES", 10)
+        monkeypatch.setattr(_storage, "_FIELD_BODY_BATCH_BYTES", 10)
+        monkeypatch.setattr(_result, "_FIELD_BODY_BATCH_BYTES", 10)
         stream = io.BytesIO()
-        stager = jsonl_diff._BodyStager(stream)
+        stager = _storage._BodyStager(stream)
 
         # Act
         stager.add(b'{"a":1}')
@@ -1810,7 +1812,7 @@ class TestFieldDiff:
     def test_staged_bodies_flush_without_pending_bodies_writes_nothing(self):
         # Arrange
         stream = io.BytesIO()
-        stager = jsonl_diff._BodyStager(stream)
+        stager = _storage._BodyStager(stream)
 
         # Act
         stager.flush()
@@ -1824,7 +1826,7 @@ class TestFieldDiff:
             def write(self, data):
                 raise OSError("disk full")
 
-        stager = jsonl_diff._BodyStager(FullDisk())
+        stager = _storage._BodyStager(FullDisk())
         stager.add(b'{"a":1}')
 
         # Act / Assert
@@ -1932,8 +1934,10 @@ class TestFieldDiff:
         new_records = [{"id": number, "v": 1} for number in range(1, 6)]
         old = write_jsonl("old." + input_format, old_records if input_format == "jsonl" else [old_records])
         new = write_jsonl("new." + input_format, new_records if input_format == "jsonl" else [new_records])
-        monkeypatch.setattr(jsonl_diff, "_FIELD_BODY_BATCH_BYTES", byte_limit)
-        monkeypatch.setattr(jsonl_diff, "_INSERT_BATCH", record_limit)
+        monkeypatch.setattr(_storage, "_FIELD_BODY_BATCH_BYTES", byte_limit)
+        monkeypatch.setattr(_result, "_FIELD_BODY_BATCH_BYTES", byte_limit)
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", record_limit)
+        monkeypatch.setattr(_result, "_INSERT_BATCH", record_limit)
         inserted = {0: [], 1: []}
         original_insert = DiffResult._insert_field_bodies
 
@@ -2073,7 +2077,7 @@ class TestFieldDiff:
         # Act
         with diff(old, new, key="id", field_diff=True) as result:
             api = list(result.field_summary())
-            jsonl_diff._write_details(result, details)
+            _cli._write_details(result, details)
 
         # Assert
         reported = [
@@ -2091,7 +2095,8 @@ class TestFieldDiff:
         self, write_jsonl, monkeypatch, consumed,
     ):
         # Arrange
-        monkeypatch.setattr(jsonl_diff, "_INSERT_BATCH", 1)
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 1)
+        monkeypatch.setattr(_result, "_INSERT_BATCH", 1)
         old = write_jsonl("old.jsonl", [{"id": 1, "v": 1}, {"id": 2, "a": 1, "b": 1}])
         new = write_jsonl("new.jsonl", [{"id": 1, "v": 2}, {"id": 2, "a": 2, "b": 2}])
         expected = [
@@ -2114,7 +2119,8 @@ class TestFieldDiff:
 
     def test_field_summary_during_a_suspended_details_pass_is_not_double_counted(self, write_jsonl, monkeypatch):
         # Arrange
-        monkeypatch.setattr(jsonl_diff, "_INSERT_BATCH", 1)
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 1)
+        monkeypatch.setattr(_result, "_INSERT_BATCH", 1)
         old = write_jsonl("old.jsonl", [{"id": 1, "v": 1}, {"id": 2, "a": 1, "b": 1}])
         new = write_jsonl("new.jsonl", [{"id": 1, "v": 2}, {"id": 2, "a": 2, "b": 2}])
         expected = [

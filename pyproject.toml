@@ -40,6 +40,7 @@ jsonl-diff = "jsonl_diff:main"
 
 [tool.setuptools]
 packages = ["jsonl_diff"]
+package-dir = {"" = "src"}
 
 [tool.setuptools.package-data]
 jsonl_diff = ["py.typed"]
@@ -84,7 +85,7 @@ exclude_also = [
 ]
 
 [tool.mypy]
-files = ["jsonl_diff"]
+files = ["src/jsonl_diff"]
 python_version = "3.10"
 strict = false
 warn_unused_ignores = true
@@ -211,3 +212,9 @@ ignore = [
     "PT011", # `pytest.raises(ValueError)` is too broad, set the `match` parameter or use a more specific exception
     "PT019", # Fixture `_` without value is injected as parameter, use `@pytest.mark.usefixtures` instead
 ]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests reach into the private submodules to patch limits and simulate failures.
+"tests/*" = ["PLC2701"]
+# Ruff understands `__all__` re-exports, but pymport needs `# noqa: F401` on them.
+"src/jsonl_diff/__init__.py" = ["RUF100"]
