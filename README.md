@@ -12,6 +12,7 @@ deterministic, and disk-backed.
 [![Coverage](https://img.shields.io/codecov/c/github/rmoralespp/jsonl-diff?style=flat-square)](https://codecov.io/gh/rmoralespp/jsonl-diff)
 [![License](https://img.shields.io/github/license/rmoralespp/jsonl-diff?style=flat-square)](https://github.com/rmoralespp/jsonl-diff/blob/main/LICENSE)
 [![OpenSSF Scorecard](https://img.shields.io/ossf-scorecard/github.com/rmoralespp/jsonl-diff?style=flat-square&label=OpenSSF%20Scorecard)](https://scorecard.dev/viewer/?uri=github.com/rmoralespp/jsonl-diff)
+[![OpenSSF Best Practices](https://img.shields.io/cii/level/18278?style=flat-square&label=OpenSSF%20Best%20Practices)](https://www.bestpractices.dev/projects/18278)
 
 [Install](#install) · [Quick start](#quick-start) · [Python API](#python-api) ·
 [Documentation](https://rmoralespp.github.io/jsonl-diff/) · [License](#license)
