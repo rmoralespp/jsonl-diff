@@ -22,6 +22,7 @@
 * **Changed:** The source moves to the `src/` layout and the former 2,300-line module is split into private submodules (`_models`, `_values`, `_storage`, `_result`, `_cli`, …) documented under *Code layout* in the architecture docs; `jsonl_diff` re-exports the same public API, so imports are unchanged, and a `__main__.py` keeps `python -m jsonl_diff` working (#46).
 * **Changed:** Every GitHub Action in the CI and release workflows is pinned to a full commit SHA with a `# vX.Y.Z` comment, which Dependabot keeps up to date (#34).
 * **Added:** OpenSSF Scorecard workflow (weekly, on push to `main`, and on branch-protection changes) publishing results to scorecard.dev and code scanning; README and docs gain an OpenSSF Scorecard badge (#45).
+* **Docs:** Add a `SECURITY.md` policy (supported versions, private vulnerability reporting, response process, scope) and a README *Security* section linking to it (#33).
 
 ## v0.3.4
 

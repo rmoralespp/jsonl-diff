@@ -154,6 +154,12 @@ uv run pytest tests/ --cov=jsonl_diff
 uv run zensical serve   # preview the documentation site
 ```
 
+## Security
+
+Report vulnerabilities privately through
+[GitHub private vulnerability reporting](https://github.com/rmoralespp/jsonl-diff/security/advisories/new),
+not in public issues. See the [Security Policy](https://github.com/rmoralespp/jsonl-diff/blob/main/SECURITY.md).
+
 ## License
 
 See the [License File](https://github.com/rmoralespp/jsonl-diff/blob/main/LICENSE).
