@@ -27,6 +27,7 @@ Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
 ## [Unreleased]
 
 * **Changed:** CI no longer runs on macOS: its hosted runners often stay queued long enough to fail the required check. Windows still covers the `spawn` start method.
+* **Changed:** Indexing is faster: the per-record loop resolves the configuration and compiled helpers once instead of on every record, and the tolerated duplicate policies (`first`/`last`) now insert in batches — one existence query and one bulk insert per batch instead of one statement per record — with identical results.
 
 ## [0.4.0] - 2026-12-17
 

@@ -576,35 +576,78 @@ class DiffResult:
     def __exit__(self, exc_type: Any, exc_value: Any, traceback: Any):
         self.close()
 
-    def _insert_tolerated_record(
+    def _flush_tolerated_batch(
         self,
         cursor: sqlite3.Cursor,
-        values: Tuple[Any, ...],
+        pending: List[Tuple[int, bytes, int, int, bytes]],
     ):
-        cursor.execute("INSERT OR IGNORE INTO records VALUES (?, ?, ?, ?, ?)", values)
-        if cursor.rowcount != 0:
-            return
-        side, identity, line, length, digest = values
+        """
+        Resolve one batch of tolerated-duplicate rows into the index.
+
+        A single existence query per batch reports which of its identities
+        are already indexed; the batch is then split in Python and each
+        part is written with one `executemany`, instead of the former
+        statement per record. The split reproduces the per-record policy
+        exactly: under FIRST the earliest occurrence of an identity stays
+        in `records` and every later one is discarded; under LAST the
+        latest occurrence wins and every earlier one -- including the row
+        it displaces from `records`, copied with its own stored values --
+        is discarded. Discarded rows keep their own line, length and
+        digest in `duplicate_records`. `pending` is in physical-line order.
+        """
+        try:
+            self._resolve_tolerated_batch(cursor, pending)
+        except sqlite3.DatabaseError as error:
+            raise ResourceError("could not write the temporary index") from error
+        pending.clear()
+
+    def _resolve_tolerated_batch(
+        self,
+        cursor: sqlite3.Cursor,
+        pending: List[Tuple[int, bytes, int, int, bytes]],
+    ):
+        side = pending[0][0]
+        marks = ", ".join("?" for _ in pending)
+        existing = {
+            identity: (line, length, digest)
+            for identity, line, length, digest in cursor.execute(
+                "SELECT identity, line, length, digest FROM records "
+                "WHERE side = ? AND identity IN ({})".format(marks),
+                (side, *(row[1] for row in pending)),
+            )
+        }
         if self.config.duplicates == DuplicatePolicy.FIRST:
-            cursor.execute("INSERT INTO duplicate_records VALUES (?, ?, ?, ?, ?)", values)
-            return
-        cursor.execute(
-            """
-            INSERT INTO duplicate_records
-            SELECT side, identity, line, length, digest
-            FROM records
-            WHERE side = ? AND identity = ?
-            """,
-            (side, identity),
-        )
-        cursor.execute(
-            """
-            UPDATE records
-            SET line = ?, length = ?, digest = ?
-            WHERE side = ? AND identity = ?
-            """,
-            (line, length, digest, side, identity),
-        )
+            seen = set(existing)
+            winners: List[Tuple[int, bytes, int, int, bytes]] = []
+            discarded: List[Tuple[int, bytes, int, int, bytes]] = []
+            for row in pending:
+                if row[1] in seen:
+                    discarded.append(row)
+                else:
+                    seen.add(row[1])
+                    winners.append(row)
+            if winners:
+                cursor.executemany("INSERT INTO records VALUES (?, ?, ?, ?, ?)", winners)
+        else:
+            latest: Dict[bytes, Tuple[int, bytes, int, int, bytes]] = {}
+            for row in pending:
+                latest[row[1]] = row
+            winners = list(latest.values())
+            discarded = [row for row in pending if row[2] != latest[row[1]][2]]
+            discarded.extend(
+                (side, identity, *existing[identity])
+                for identity in latest
+                if identity in existing
+            )
+            cursor.executemany(
+                "INSERT OR REPLACE INTO records VALUES (?, ?, ?, ?, ?)",
+                winners,
+            )
+        if discarded:
+            cursor.executemany(
+                "INSERT INTO duplicate_records VALUES (?, ?, ?, ?, ?)",
+                discarded,
+            )
 
     def _extract_identity(self, record: Dict[str, Any]) -> IdentityKey:
         """Extract a typed identity with a C-level lookup and exact fallbacks."""
@@ -631,12 +674,31 @@ class DiffResult:
         schema_fields: Dict[Tuple[str, str], Any] = {}
         schema_objects: Dict[str, int] = {}
         pending: List[Tuple[int, bytes, int, int, bytes]] = []
+        # Hoisted out of the per-record loop: the configuration and the
+        # compiled helpers cannot change while indexing, so resolving them
+        # once avoids repeated attribute lookups on every record.
+        config = self.config
+        duplicates = config.duplicates
+        schema_diff = config.schema_diff
+        where = self._where
+        ignore_tree = self._ignore_tree
+        schema_ignore_tree = self._schema_ignore_tree
+        insert_batch = _storage._INSERT_BATCH
+        schema_flush_interval = _storage._SCHEMA_FLUSH_INTERVAL
+        tolerated = duplicates != DuplicatePolicy.ERROR
+
+        def flush_pending() -> None:
+            if tolerated:
+                self._flush_tolerated_batch(cursor, pending)
+            else:
+                self._flush_record_batch(cursor, pending, source)
+
         for line, record in enumerate(records, start=1):
             if not isinstance(record, dict):
                 raise InputError("each record must be a JSON object", source, line)
-            if self._where is not None:
+            if where is not None:
                 try:
-                    matched = self._where.search(record, options=_WHERE_OPTIONS)
+                    matched = where.search(record, options=_WHERE_OPTIONS)
                     if not isinstance(matched, bool):
                         # Unlike Python, JMESPath treats numeric zero as truthy.
                         matched = matched is not None and matched not in ("", [], {})
@@ -645,9 +707,9 @@ class DiffResult:
                 if not matched:
                     if stager is not None:
                         stager.add(b"")
-                    if self.config.schema_diff and line % _storage._SCHEMA_FLUSH_INTERVAL == 0:
+                    if schema_diff and line % schema_flush_interval == 0:
                         if pending:
-                            self._flush_record_batch(cursor, pending, source)
+                            flush_pending()
                         self._flush_schema_profile(
                             cursor,
                             side,
@@ -657,7 +719,7 @@ class DiffResult:
                     continue
             try:
                 key = self._extract_identity(record)
-                normalized = _remove_ignored(record, self._ignore_tree)
+                normalized = _remove_ignored(record, ignore_tree)
                 canonical = _canonical(normalized)
                 identity = _canonical(list(key))
                 length, digest = _fingerprint(canonical)
@@ -665,35 +727,28 @@ class DiffResult:
                 raise InputError(str(error), source, line) from error
             if stager is not None:
                 stager.add(canonical)
-            if self.config.schema_diff:
+            if schema_diff:
                 try:
                     _profile_schema(
                         record,
-                        self._schema_ignore_tree,
+                        schema_ignore_tree,
                         schema_fields,
                         schema_objects,
                     )
                 except (TypeError, ValueError) as error:
                     raise InputError(str(error), source, line) from error
-            values = (side, identity, line, length, digest)
-            if self.config.duplicates == DuplicatePolicy.ERROR:
-                pending.append(values)
-                if len(pending) >= _storage._INSERT_BATCH:
-                    self._flush_record_batch(cursor, pending, source)
-            else:
-                try:
-                    self._insert_tolerated_record(cursor, values)
-                except sqlite3.DatabaseError as error:
-                    raise ResourceError("could not write the temporary index") from error
-            if self.config.schema_diff and line % _storage._SCHEMA_FLUSH_INTERVAL == 0:
+            pending.append((side, identity, line, length, digest))
+            if len(pending) >= insert_batch:
+                flush_pending()
+            if schema_diff and line % schema_flush_interval == 0:
                 if pending:
-                    self._flush_record_batch(cursor, pending, source)
+                    flush_pending()
                 self._flush_schema_profile(cursor, side, schema_fields, schema_objects)
         if pending:
-            self._flush_record_batch(cursor, pending, source)
+            flush_pending()
         if stager is not None:
             stager.flush()
-        if self.config.schema_diff:
+        if schema_diff:
             self._flush_schema_profile(cursor, side, schema_fields, schema_objects)
 
     @staticmethod
@@ -1080,6 +1135,10 @@ class DiffResult:
         cursor = self._connection.cursor()
         pending = []
         pending_bytes = 0
+        # Hoisted like in `_insert_records`: fixed for the whole reread.
+        ignore_tree = self._ignore_tree
+        insert_batch = _storage._INSERT_BATCH
+        field_body_batch_bytes = _storage._FIELD_BODY_BATCH_BYTES
         target = next(wanted)
         for line, item in enumerate(items, start=1):
             if line != target[0]:
@@ -1088,14 +1147,14 @@ class DiffResult:
                 if parse is None:
                     canonical = item
                 else:
-                    canonical = _canonical(_remove_ignored(parse(item), self._ignore_tree))
+                    canonical = _canonical(_remove_ignored(parse(item), ignore_tree))
             except (TypeError, ValueError):
                 canonical = None
             if canonical is None or _fingerprint(canonical) != (target[2], target[3]):
                 raise InputError("source changed during comparison", name, line)
             pending.append((side, target[1], canonical))
             pending_bytes += len(canonical)
-            if len(pending) >= _storage._INSERT_BATCH or pending_bytes >= _storage._FIELD_BODY_BATCH_BYTES:
+            if len(pending) >= insert_batch or pending_bytes >= field_body_batch_bytes:
                 cursor.executemany(_FIELD_BODIES_INSERT, pending)
                 pending.clear()
                 pending_bytes = 0
