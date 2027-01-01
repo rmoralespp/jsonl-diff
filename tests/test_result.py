@@ -53,10 +53,15 @@ def _raise_os_error(*args, **kwargs):
 
 
 class _FailingRecordInsertCursor(sqlite3.Cursor):
-    _FAILING_STATEMENTS = ("INSERT INTO records VALUES", "INSERT OR IGNORE INTO records VALUES")
+    # Every statement shape that writes indexed records: the ERROR and
+    # FIRST policies' row inserts and LAST's replacing inserts.
+    _FAILING_STATEMENTS = (
+        "INSERT INTO records VALUES",
+        "INSERT OR REPLACE INTO records VALUES",
+    )
 
     def _check(self, sql):
-        if sql.startswith(self._FAILING_STATEMENTS):
+        if sql.lstrip().startswith(self._FAILING_STATEMENTS):
             raise sqlite3.OperationalError("disk I/O error")
 
     def execute(self, sql, *args):
@@ -589,6 +594,47 @@ class TestSchemaFlush:
 
         with diff(source, source, key="id", duplicates="first", schema_diff=True) as result:
             assert result.equal == _FLUSH_INTERVAL
+
+    def test_tolerated_duplicates_flushed_before_flush_boundary_ok(self, write_jsonl, monkeypatch):
+        # Arrange: with one record per batch, every batch is already flushed
+        # when the schema flush boundary is reached.
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 1)
+        records = [{"id": index} for index in range(1, _FLUSH_INTERVAL + 1)]
+        source = write_jsonl("data.jsonl", records)
+
+        with diff(source, source, key="id", duplicates="first", schema_diff=True) as result:
+            assert result.equal == _FLUSH_INTERVAL
+
+    def test_where_excluded_record_on_flush_boundary_with_flushed_batches_ok(self, write_jsonl, monkeypatch):
+        # Arrange: same batching as above, and the boundary record is the
+        # one filtered out, so no batch is pending at the boundary either.
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 1)
+        records = [{"id": index, "keep": index != _FLUSH_INTERVAL} for index in range(1, _FLUSH_INTERVAL + 1)]
+        source = write_jsonl("data.jsonl", records)
+
+        with diff(source, source, key="id", where="keep", duplicates="first", schema_diff=True) as result:
+            assert result.equal == _FLUSH_INTERVAL - 1
+
+
+class TestBatchedToleratedDuplicates:
+    def test_first_batch_without_new_identities_ok(self, write_jsonl, monkeypatch):
+        # Arrange: the second batch holds only duplicates of an identity the
+        # first batch already selected, so it contributes no selected rows.
+        monkeypatch.setattr(_storage, "_INSERT_BATCH", 2)
+        source = write_jsonl("data.jsonl", [{"id": 1, "v": 1}, {"id": 1, "v": 2}, {"id": 1, "v": 3}, {"id": 1, "v": 4}])
+
+        # Act
+        with diff(source, source, key="id", duplicates="first") as result:
+            equal = result.equal
+            duplicates = list(result.duplicates())
+
+        # Assert: three discarded occurrences per side, each with content
+        # different from the selected first occurrence.
+        assert equal == 1
+        assert len(duplicates) == 6
+        assert all(duplicate.selected.line == 1 for duplicate in duplicates)
+        assert sorted(duplicate.discarded.line for duplicate in duplicates) == [2, 2, 3, 3, 4, 4]
+        assert not any(duplicate.content_equal for duplicate in duplicates)
 
 
 class TestJsonFormat:
