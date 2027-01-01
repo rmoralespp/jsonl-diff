@@ -26,6 +26,7 @@ Entry categories: **Added**, **Changed**, **Breaking**, **Deprecated**,
 
 ## [Unreleased]
 
+* **Tests:** Check JSONL self-comparison, record order independence, and invalid input diagnostics with Hypothesis (#92).
 * **Changed:** CI no longer runs on macOS: its hosted runners often stay queued long enough to fail the required check. Windows still covers the `spawn` start method.
 
 ## [0.4.0] - 2026-12-17

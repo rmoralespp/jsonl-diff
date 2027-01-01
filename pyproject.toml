@@ -50,6 +50,7 @@ doc = [
     "zensical",
 ]
 test = [
+    "hypothesis",
     "pytest",
     "coverage",
     "pytest-cov",
