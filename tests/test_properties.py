@@ -66,6 +66,15 @@ def test_record_order_does_not_change_the_modified_identity(rows, data):
         assert change.new_line == shuffled.index(edited) + 1
 
 
+@bounded
+@given(datasets(min_size=1), st.data())
+def test_record_order_alone_changes_nothing(rows, data):
+    shuffled = data.draw(st.permutations(rows))
+    with diff(jsonl(rows), jsonl(shuffled), key="id") as result:
+        assert result.summary == Summary(equal=len(rows), added=0, deleted=0, modified=0)
+        assert list(result.changes()) == []
+
+
 @pytest.mark.parametrize("defect", ["truncated", "missing", "null", "duplicate"])
 @settings(max_examples=6, deadline=None)
 @given(rows=datasets(min_size=1))
